@@ -41,7 +41,7 @@ function Report($name, $ok, $detail) {
   Write-Host ("{0,-34} {1}  {2}" -f $name, $(if ($ok) { 'OK' } else { 'FEHLER' }), $detail)
   if (-not $ok) { $script:fail += $name }
 }
-function Clear-Q { Click-Element '#q'; [System.Windows.Forms.SendKeys]::SendWait('^a{BACKSPACE}'); Start-Sleep -Milliseconds 300 }
+function Clear-Q { Click-Element '#q'; [System.Windows.Forms.SendKeys]::SendWait('{END}{BACKSPACE 40}'); Start-Sleep -Milliseconds 300 }
 function Check($name, $keys, $expected) {
   Clear-Q
   [System.Windows.Forms.SendKeys]::SendWait($keys); Start-Sleep -Milliseconds 700
