@@ -1,11 +1,11 @@
 package main
 
 import (
-	"log"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"os/exec"
@@ -17,6 +17,7 @@ import (
 )
 
 var appVersion = "0.2.8"
+
 const defaultUpdateRepo = "StreickerXD/my-client"
 
 func registerAPI(mux *http.ServeMux) {
@@ -319,6 +320,12 @@ func ensureOwnMod(p *Preset) {
 			if n != "hcclient.jar" && strings.HasPrefix(n, "hcclient") && strings.HasSuffix(n, ".jar") {
 				os.Remove(filepath.Join(d, e.Name()))
 			}
+		}
+	}
+	// Zoomify auf C kollidiert mit dem Zoom der eigenen Mod: deaktivieren statt löschen.
+	for fn, m := range loadMeta(p.ID) {
+		if m.Slug == "zoomify" {
+			os.Rename(filepath.Join(d, fn), filepath.Join(d, fn+".disabled"))
 		}
 	}
 	f := filepath.Join(d, "hcclient.jar")

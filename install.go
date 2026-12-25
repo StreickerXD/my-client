@@ -31,7 +31,7 @@ var presets = []Preset{
 }
 
 var recommended = map[string][]string{
-	"fabric-base":     {"fabric-api", "sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "modernfix", "modmenu", "sodium-extra", "reeses-sodium-options", "appleskin", "mouse-tweaks", "zoomify", "xaeros-minimap", "xaeros-world-map", "no-chat-reports"},
+	"fabric-base":     {"fabric-api", "sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "modernfix", "modmenu", "sodium-extra", "reeses-sodium-options", "appleskin", "mouse-tweaks", "iris", "xaeros-minimap", "xaeros-world-map", "no-chat-reports"},
 	"fabric-survival": {"inventory-profiles-next", "litematica", "malilib", "tweakeroo", "jade", "shulkerboxtooltip", "lambdynamiclights", "afkz-motion-blur"},
 	"forge-pvp":       {"entityculling", "foamfix", "fps-reducer"},
 }
@@ -49,7 +49,11 @@ func recommendedFor(p *Preset) []string {
 	if p.Loader == "forge" {
 		return recommended["forge-pvp"]
 	}
-	return append(append([]string{}, recommended["fabric-base"]...), recommended["fabric-survival"]...)
+	l := append(append([]string{}, recommended["fabric-base"]...), recommended["fabric-survival"]...)
+	if p.ID != "1.21.11" { // nur dort bringt die eigene Mod einen Zoom mit
+		l = append(l, "zoomify")
+	}
+	return l
 }
 
 func profileKey(id string) string { return "hcclient-" + id }

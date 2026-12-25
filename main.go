@@ -224,6 +224,7 @@ func main() {
 	registerPanorama(mux)
 	registerHome(mux)
 	registerServers(mux)
+	registerPacks(mux)
 	prepareStartPanoramas()
 	go func() {
 		start := time.Now()

@@ -77,7 +77,7 @@ jobs:
           Write-Host "Alte Version läuft: $(Ver)"
           if ((Ver) -ne '0.2.7') { throw "0.2.7 nicht gestartet" }
           # --- Setup bei laufender App ---
-          $p = Start-Process .\MY-Client-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$dir","/LOG=$PWD\setup.log" -Wait -PassThru
+          $p = Start-Process .\MY-Client-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=`"$dir`"","/LOG=$PWD\setup.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Setup Exitcode $($p.ExitCode)" }
           if ((& $sha "$dir\MY-Client.exe") -ne (& $sha ".\MY-Client.exe")) {
             Get-Content setup.log -Tail 60 | Write-Host
@@ -87,7 +87,7 @@ jobs:
           }
           if (-not (Test-Path "$dir\hintergruende\eigenes.jpg")) { throw "Bild im Ordner hintergruende fehlt" }
           # zweiter Durchlauf: keine doppelten Einträge
-          $p = Start-Process .\MY-Client-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$dir" -Wait -PassThru
+          $p = Start-Process .\MY-Client-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=`"$dir`"" -Wait -PassThru
           $sm = @(Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter "MY Client*")
           $un = @(Get-ChildItem "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall" | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -eq 'MY Client' })
           Write-Host "Startmenü-Einträge: $($sm.Count), Uninstall-Einträge: $($un.Count)"
