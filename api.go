@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const appVersion = "0.2.3"
+const appVersion = "0.2.4"
 const defaultUpdateRepo = "StreickerXD/my-client"
 
 func registerAPI(mux *http.ServeMux) {
@@ -150,6 +150,7 @@ func registerAPI(mux *http.ServeMux) {
 		if err != nil {
 			return nil, err
 		}
+		ensureOwnMod(p)
 		if err := writeProfile(p, id, s); err != nil {
 			return nil, err
 		}
@@ -287,4 +288,22 @@ func applyUpdate(r *http.Request) (any, error) {
 	exec.Command(self).Start()
 	go func() { time.Sleep(1500 * time.Millisecond); os.Exit(0) }()
 	return "restarting", nil
+}
+
+// ensureOwnMod legt die eigene Mod (nur 1.21.11) bei jedem Start in den mods-Ordner.
+// Wurde sie bewusst ausgeschaltet (.jar.disabled), bleibt sie aus.
+func ensureOwnMod(p *Preset) {
+	if p.ID != "1.21.11" {
+		return
+	}
+	d := filepath.Join(instDir(p.ID), "mods")
+	if _, err := os.Stat(filepath.Join(d, "hcclient.jar.disabled")); err == nil {
+		return
+	}
+	os.MkdirAll(d, 0o755)
+	f := filepath.Join(d, "hcclient.jar")
+	if st, err := os.Stat(f); err == nil && st.Size() == int64(len(hcClientJar)) {
+		return
+	}
+	os.WriteFile(f, hcClientJar, 0o644)
 }
