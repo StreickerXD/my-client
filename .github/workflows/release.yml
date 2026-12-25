@@ -54,6 +54,7 @@ jobs:
     runs-on: windows-latest
     continue-on-error: true
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: setup
@@ -66,6 +67,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           function Ver($port=47831) { (Invoke-RestMethod "http://127.0.0.1:$port/api/version").Version }
           $sha = { param($f) (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() }
+          $expected = (Select-String -Path 'api.go' -Pattern 'var appVersion = "([^"]+)"').Matches[0].Groups[1].Value
           $root = "$env:RUNNER_TEMP\Mein Ordner"
           $dir = "$root\MY Client"
           New-Item -ItemType Directory "$dir\hintergruende" -Force | Out-Null
@@ -97,7 +99,7 @@ jobs:
           Start-Sleep -Seconds 20
           $app.Refresh()
           Write-Host "Fenstertitel: '$($app.MainWindowTitle)' Handle: $($app.MainWindowHandle) Version: $(Ver)"
-          if ($app.HasExited -or (Ver) -ne '0.2.8') { throw "0.2.8 läuft nicht" }
+          if ($app.HasExited -or (Ver) -ne $expected) { throw "neue Version läuft nicht" }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
           $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
