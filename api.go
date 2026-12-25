@@ -91,6 +91,14 @@ func registerAPI(mux *http.ServeMux) {
 				continue
 			}
 			ok = append(ok, done...)
+			if len(done) > 0 && optionalOff[slug] { // neu installiert: standardmäßig aus (schwache PCs); Bestehendes bleibt unangetastet
+				for fn, m := range loadMeta(p.ID) {
+					if m.Slug == slug {
+						d := filepath.Join(instDir(p.ID), "mods")
+						os.Rename(filepath.Join(d, fn), filepath.Join(d, fn+".disabled"))
+					}
+				}
+			}
 		}
 		if p.ID == "1.21.11" {
 			os.MkdirAll(filepath.Join(instDir(p.ID), "mods"), 0o755)
@@ -324,3 +332,6 @@ func openFolder(d string) {
 		exec.Command("explorer.exe", d).Start()
 	}
 }
+
+// Kosten FPS: werden beim Einrichten mitgeladen, aber ausgeschaltet (in "Meine Mods" einschaltbar).
+var optionalOff = map[string]bool{"lambdynamiclights": true, "afkz-motion-blur": true}
