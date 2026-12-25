@@ -50,7 +50,7 @@ func recommendedFor(p *Preset) []string {
 		return recommended["forge-pvp"]
 	}
 	l := append(append([]string{}, recommended["fabric-base"]...), recommended["fabric-survival"]...)
-	if p.ID != "1.21.11" { // nur dort bringt die eigene Mod einen Zoom mit
+	if ownModJar(p.MC) == nil { // nur mit eigener Mod gibt es einen eingebauten Zoom
 		l = append(l, "zoomify")
 	}
 	return l

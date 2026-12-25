@@ -28,6 +28,7 @@ func registerAPI(mux *http.ServeMux) {
 			Installed  bool   `json:"installed"`
 			LastPlayed string `json:"lastPlayed"`
 			Mods       int    `json:"mods"`
+			HasMenu    bool   `json:"hasMenu"`
 		}
 		vs := []V{}
 		for _, p := range presets {
@@ -38,7 +39,7 @@ func registerAPI(mux *http.ServeMux) {
 				}
 			}
 			lp, _ := os.ReadFile(filepath.Join(instDir(p.ID), "lastplayed.txt"))
-			vs = append(vs, V{p, findInstalledVersionID(&p) != "", string(lp), n})
+			vs = append(vs, V{p, findInstalledVersionID(&p) != "", string(lp), n, ownModJar(p.MC) != nil})
 		}
 		_, err := os.Stat(filepath.Join(mcDir, "launcher_profiles.json"))
 		return map[string]any{"settings": s, "versions": vs, "appVersion": appVersion,
@@ -102,9 +103,9 @@ func registerAPI(mux *http.ServeMux) {
 				}
 			}
 		}
-		if p.ID == "1.21.11" {
+		if jar := ownModJar(p.MC); jar != nil {
 			os.MkdirAll(filepath.Join(instDir(p.ID), "mods"), 0o755)
-			os.WriteFile(filepath.Join(instDir(p.ID), "mods", "hcclient.jar"), hcClientJar, 0o644)
+			os.WriteFile(filepath.Join(instDir(p.ID), "mods", "hcclient.jar"), jar, 0o644)
 			ok = append(ok, appName+" (Mod)")
 		}
 		return map[string]any{"installed": ok, "skipped": skipped}, nil
@@ -305,7 +306,8 @@ func applyUpdate(r *http.Request) (any, error) {
 // ensureOwnMod legt die eigene Mod (nur 1.21.11) bei jedem Start in den mods-Ordner.
 // Wurde sie bewusst ausgeschaltet (.jar.disabled), bleibt sie aus.
 func ensureOwnMod(p *Preset) {
-	if p.ID != "1.21.11" {
+	jar := ownModJar(p.MC)
+	if jar == nil {
 		return
 	}
 	d := filepath.Join(instDir(p.ID), "mods")
@@ -329,10 +331,10 @@ func ensureOwnMod(p *Preset) {
 		}
 	}
 	f := filepath.Join(d, "hcclient.jar")
-	if cur, err := os.ReadFile(f); err == nil && sha256.Sum256(cur) == sha256.Sum256(hcClientJar) {
+	if cur, err := os.ReadFile(f); err == nil && sha256.Sum256(cur) == sha256.Sum256(jar) {
 		return
 	}
-	os.WriteFile(f, hcClientJar, 0o644)
+	os.WriteFile(f, jar, 0o644)
 }
 
 func openFolder(d string) {

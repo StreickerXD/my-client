@@ -16,7 +16,7 @@ func TestEnsureOwnModUpgrade(t *testing.T) {
 	os.WriteFile(filepath.Join(d, "sodium.jar"), []byte("x"), 0o644)
 	ensureOwnMod(p)
 	b, _ := os.ReadFile(filepath.Join(d, "hcclient.jar"))
-	if string(b) != string(hcClientJar) {
+	if string(b) != string(ownModJar("1.21.11")) {
 		t.Fatal("Jar nicht ersetzt")
 	}
 	if _, err := os.Stat(filepath.Join(d, "hcclient-0.1.0.jar")); err == nil {

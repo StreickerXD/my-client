@@ -1,7 +1,7 @@
 package main
 
 import (
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -23,8 +23,17 @@ var indexHTML []byte
 //go:embed assets/pixel.ttf
 var fontTTF []byte
 
-//go:embed assets/hcclient.jar
-var hcClientJar []byte
+//go:embed assets/mod/*.jar
+var ownModFS embed.FS
+
+// Eigene Mod je Minecraft-Version: assets/mod/<mc>.jar. Fehlt die Datei, gibt es dort noch kein Spielmenü.
+func ownModJar(mc string) []byte {
+	b, err := ownModFS.ReadFile("assets/mod/" + mc + ".jar")
+	if err != nil {
+		return nil
+	}
+	return b
+}
 
 // Name an EINER Stelle ändern (Anzeigename, Logo-Kürzel, Profilname, Release-Datei, Update-Quelle).
 const (
