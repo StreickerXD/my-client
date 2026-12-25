@@ -23,8 +23,9 @@ func registerAPI(mux *http.ServeMux) {
 		s := loadSettings()
 		type V struct {
 			Preset
-			Installed bool `json:"installed"`
-			Mods      int  `json:"mods"`
+			Installed  bool   `json:"installed"`
+			LastPlayed string `json:"lastPlayed"`
+			Mods       int    `json:"mods"`
 		}
 		vs := []V{}
 		for _, p := range presets {
@@ -34,7 +35,8 @@ func registerAPI(mux *http.ServeMux) {
 					n++
 				}
 			}
-			vs = append(vs, V{p, findInstalledVersionID(&p) != "", n})
+			lp, _ := os.ReadFile(filepath.Join(instDir(p.ID), "lastplayed.txt"))
+			vs = append(vs, V{p, findInstalledVersionID(&p) != "", string(lp), n})
 		}
 		_, err := os.Stat(filepath.Join(mcDir, "launcher_profiles.json"))
 		return map[string]any{"settings": s, "versions": vs, "appVersion": appVersion,
@@ -50,6 +52,7 @@ func registerAPI(mux *http.ServeMux) {
 		}
 		return s, saveSettings(s)
 	}))
+	mux.HandleFunc("/api/icon", iconHandler)
 	mux.HandleFunc("/api/mods", handle(func(r *http.Request) (any, error) {
 		return listMods(r.URL.Query().Get("v")), nil
 	}))
@@ -155,6 +158,7 @@ func registerAPI(mux *http.ServeMux) {
 			return nil, err
 		}
 		writeDefaultOptions(p, s)
+		os.WriteFile(filepath.Join(instDir(p.ID), "lastplayed.txt"), []byte(time.Now().Format(time.RFC3339)), 0o644)
 		if err := launchOfficial(); err != nil {
 			return nil, err
 		}

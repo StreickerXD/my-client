@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"crypto/sha1"
 	"crypto/sha512"
 	"encoding/hex"
 	"encoding/json"
@@ -80,6 +82,7 @@ type MRVersion struct {
 	Deps      []MRDep  `json:"dependencies"`
 }
 type MRProject struct {
+	Icon  string `json:"icon_url"`
 	ID    string `json:"id"`
 	Slug  string `json:"slug"`
 	Title string `json:"title"`
@@ -134,6 +137,8 @@ type ModMeta struct {
 	Slug      string `json:"slug"`
 	Title     string `json:"title"`
 	Version   string `json:"version"`
+	Icon      string `json:"icon,omitempty"`
+	Miss      bool   `json:"miss,omitempty"`
 }
 
 func instDir(id string) string { return filepath.Join(dataDir, "instances", id) }
@@ -190,7 +195,7 @@ func installMod(id, mc, loader, project string, seen map[string]bool) ([]string,
 		return nil, err
 	}
 	meta = loadMeta(id)
-	meta[f.Filename] = ModMeta{ProjectID: v.ProjectID, Slug: proj.Slug, Title: proj.Title, Version: v.Number}
+	meta[f.Filename] = ModMeta{ProjectID: v.ProjectID, Slug: proj.Slug, Title: proj.Title, Version: v.Number, Icon: proj.Icon}
 	saveMeta(id, meta)
 	done := []string{proj.Title}
 	for _, d := range v.Deps {
@@ -205,6 +210,7 @@ func installMod(id, mc, loader, project string, seen map[string]bool) ([]string,
 }
 
 type ModEntry struct {
+	Icon    string `json:"icon"`
 	File    string `json:"file"`
 	Title   string `json:"title"`
 	Version string `json:"version"`
@@ -214,6 +220,7 @@ type ModEntry struct {
 }
 
 func listMods(id string) []ModEntry {
+	enrichMods(id)
 	meta := loadMeta(id)
 	out := []ModEntry{}
 	ents, _ := os.ReadDir(filepath.Join(instDir(id), "mods"))
@@ -232,8 +239,8 @@ func listMods(id string) []ModEntry {
 		if info != nil {
 			me.SizeKB = info.Size() / 1024
 		}
-		if m, ok := meta[base]; ok {
-			me.Title, me.Version, me.Slug = m.Title, m.Version, m.Slug
+		if m, ok := meta[base]; ok && !m.Miss {
+			me.Title, me.Version, me.Slug, me.Icon = m.Title, m.Version, m.Slug, m.Icon
 		}
 		if base == "hcclient.jar" {
 			me.Title, me.Version = appName+" (Hauptmenü, Hardcore-HUD)", "0.1.0"
@@ -241,4 +248,122 @@ func listMods(id string) []ModEntry {
 		out = append(out, me)
 	}
 	return out
+}
+
+// enrichMods erkennt Jars ohne Metadaten (z. B. aus CurseForge) über ihren SHA-1 bei Modrinth
+// und holt Name + Logo. Unbekannte Jars werden einmal markiert und nicht erneut abgefragt.
+func enrichMods(id string) {
+	meta := loadMeta(id)
+	dir := filepath.Join(instDir(id), "mods")
+	ents, _ := os.ReadDir(dir)
+	hashes := map[string]string{} // sha1 -> basename
+	for _, e := range ents {
+		n := e.Name()
+		base := strings.TrimSuffix(n, ".disabled")
+		if e.IsDir() || !strings.HasSuffix(base, ".jar") || base == "hcclient.jar" {
+			continue
+		}
+		if _, ok := meta[base]; ok {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(dir, n))
+		if err != nil {
+			continue
+		}
+		s := sha1.Sum(b)
+		hashes[hex.EncodeToString(s[:])] = base
+	}
+	// vorhandene Einträge ohne Logo nachladen
+	need := []string{}
+	for _, mm := range meta {
+		if mm.ProjectID != "" && mm.Icon == "" && !mm.Miss {
+			need = append(need, `"`+mm.ProjectID+`"`)
+		}
+	}
+	if len(need) > 0 {
+		var ps []MRProject
+		if getJSON("https://api.modrinth.com/v2/projects?ids=%5B"+url.QueryEscape(strings.Join(need, ","))+"%5D", &ps) == nil {
+			ic := map[string]string{}
+			for _, p := range ps {
+				ic[p.ID] = p.Icon
+			}
+			for k, mm := range meta {
+				if i, ok := ic[mm.ProjectID]; ok && mm.Icon == "" {
+					mm.Icon = i
+					meta[k] = mm
+				}
+			}
+			saveMeta(id, meta)
+		}
+	}
+	if len(hashes) == 0 {
+		return
+	}
+	hl := []string{}
+	for h := range hashes {
+		hl = append(hl, h)
+	}
+	reqb, _ := json.Marshal(map[string]any{"hashes": hl, "algorithm": "sha1"})
+	req, _ := http.NewRequest("POST", "https://api.modrinth.com/v2/version_files", bytes.NewReader(reqb))
+	req.Header.Set("User-Agent", "HC-Client-Launcher/0.1")
+	req.Header.Set("Content-Type", "application/json")
+	c := &http.Client{Timeout: 15 * time.Second}
+	resp, err := c.Do(req)
+	if err != nil {
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return
+	}
+	var found map[string]MRVersion
+	if json.NewDecoder(resp.Body).Decode(&found) != nil {
+		return
+	}
+	ids := []string{}
+	seen := map[string]bool{}
+	for _, v := range found {
+		if !seen[v.ProjectID] {
+			seen[v.ProjectID] = true
+			ids = append(ids, `"`+v.ProjectID+`"`)
+		}
+	}
+	projs := map[string]MRProject{}
+	if len(ids) > 0 {
+		var ps []MRProject
+		if getJSON("https://api.modrinth.com/v2/projects?ids=%5B"+url.QueryEscape(strings.Join(ids, ","))+"%5D", &ps) == nil {
+			for _, p := range ps {
+				projs[p.ID] = p
+			}
+		}
+	}
+	for h, base := range hashes {
+		if v, ok := found[h]; ok {
+			p := projs[v.ProjectID]
+			meta[base] = ModMeta{ProjectID: v.ProjectID, Slug: p.Slug, Title: p.Title, Version: v.Number, Icon: p.Icon}
+		} else {
+			meta[base] = ModMeta{Miss: true}
+		}
+	}
+	saveMeta(id, meta)
+}
+
+// iconCache lädt Modrinth-Logos einmal und liefert sie danach von der Platte.
+func iconHandler(w http.ResponseWriter, r *http.Request) {
+	u := r.URL.Query().Get("u")
+	pu, err := url.Parse(u)
+	if err != nil || pu.Scheme != "https" || pu.Host != "cdn.modrinth.com" {
+		http.NotFound(w, r)
+		return
+	}
+	s := sha1.Sum([]byte(u))
+	f := filepath.Join(dataDir, "cache", "icons", hex.EncodeToString(s[:]))
+	if _, err := os.Stat(f); err != nil {
+		if err := download(u, f, ""); err != nil {
+			http.NotFound(w, r)
+			return
+		}
+	}
+	w.Header().Set("Cache-Control", "max-age=604800")
+	http.ServeFile(w, r, f)
 }

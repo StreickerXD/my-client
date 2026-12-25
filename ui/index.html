@@ -53,6 +53,15 @@ input[type=text]:focus{border-color:var(--ac)}
 .set{max-width:660px}.set h3{margin:22px 0 10px;font-size:15px;font-weight:600}
 .themes{display:flex;gap:10px}.th{width:160px;padding:10px;background:var(--cd);border:1px solid transparent;border-radius:14px;text-align:left}.th.sel{border-color:var(--ac)}.th i{display:block;height:26px;border-radius:8px;margin-bottom:8px}
 input[type=range]{width:100%;accent-color:var(--ac)}
+.hero{position:relative;height:210px;border-radius:18px;overflow:hidden;margin:8px 0 22px;background:linear-gradient(180deg,#0d1530,#17224a 70%,#2a2a4a);border:1px solid var(--ln)}
+.hero svg.scene{position:absolute;right:0;top:0;height:100%;width:72%}
+.hero .txt{position:relative;z-index:1;padding:26px 30px;max-width:46%}
+.hero .lab{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ac);font-weight:600}
+.hero h1{font-size:34px;letter-spacing:-.8px;line-height:1.1;margin:6px 0 4px}
+.hero .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{background:#0b1022aa;border:1px solid var(--ln);border-radius:99px;padding:4px 12px;font-size:12.5px;color:var(--tx);backdrop-filter:blur(4px)}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--pn) 0%,#10162800 55%);pointer-events:none}
+.tile img{width:30px;height:30px;border-radius:7px;display:block}
 </style></head><body data-theme="wine">
 <div class="wrap shadow"><div class="panel c3">
   <svg id="grass" preserveAspectRatio="none"></svg>
@@ -86,6 +95,17 @@ $('#logo').innerHTML=`<span class="tile" style="display:inline-grid;width:34px;h
 function grass(){return;const w=Math.ceil(innerWidth/2),sv=$('#grass');sv.setAttribute('viewBox',`0 0 ${w} 4`);let h='<rect width="'+w+'" height="1" fill="var(--ac)"/>';let seed=7;const r=()=>(seed=(seed*9301+49297)%233280)/233280;
  for(let x=0;x<w;x++){const d=Math.floor(r()*4);if(d)h+=`<rect x="${x}" y="1" width="1" height="${d}" fill="var(--ac)"/>`;if(r()<.12)h+=`<rect x="${x}" y="0" width="1" height="1" fill="var(--acl)"/>`}sv.innerHTML=h;sv.style.height='8px'}
 addEventListener('resize',grass);grass();
+function scene(){let s='';let seed=11;const r=()=>(seed=(seed*9301+49297)%233280)/233280;
+ for(let i=0;i<90;i++){s+=`<rect x="${Math.floor(r()*240)}" y="${Math.floor(r()*38)}" width="1" height="1" fill="#fff" opacity="${(.25+r()*.6).toFixed(2)}"/>`}
+ s+='<g fill="#F4E3B0"><rect x="196" y="9" width="8" height="8"/><rect x="194" y="11" width="12" height="4"/><rect x="198" y="7" width="4" height="12"/></g><rect x="199" y="10" width="3" height="3" fill="#E7D08C"/>';
+ const hill=(c,base,amp,ph)=>{let d=`M0 70 L0 ${base}`;for(let x=0;x<=240;x+=4){const y=base-Math.round(amp*Math.sin(x/17+ph)+amp*.5*Math.sin(x/7+ph*2));d+=` L${x} ${y} L${x+4} ${y}`}return `<path d="${d} L240 70 Z" fill="${c}"/>`};
+ s+=hill('#151d3d',46,5,0)+hill('#0f1630',54,4,2);
+ const tree=(x,y)=>`<g fill="#0a1024"><rect x="${x+2}" y="${y+6}" width="2" height="6"/><rect x="${x}" y="${y+3}" width="6" height="4"/><rect x="${x+1}" y="${y}" width="4" height="4"/></g>`;
+ [[20,46],[34,49],[90,45],[100,49],[176,44],[188,48],[214,43],[226,47]].forEach(t=>s+=tree(...t));
+ s+='<g><rect x="148" y="48" width="2" height="10" fill="#0a1024"/><rect x="144" y="46" width="2" height="2" fill="#0a1024"/><rect x="146" y="46" width="6" height="2" fill="#0a1024"/><rect x="145" y="48" width="4" height="5" fill="#F2B544"/><rect x="146" y="49" width="2" height="3" fill="#FFE6A8"/></g>';
+ return `<svg class="scene" viewBox="0 0 240 70" preserveAspectRatio="xMaxYMax slice" shape-rendering="crispEdges"><defs><radialGradient id="gl"><stop offset="0" stop-color="#F2B544" stop-opacity=".45"/><stop offset="1" stop-color="#F2B544" stop-opacity="0"/></radialGradient></defs><circle cx="147" cy="50" r="24" fill="url(#gl)"/>${s}</svg>`}
+const fixImgs=root=>root.querySelectorAll('img.mi').forEach(i=>i.onerror=()=>{const t=document.createElement('template');t.innerHTML=ico('cube');i.replaceWith(t.content.firstChild)});
+function ago(t){if(!t)return 'noch nie gespielt';const d=new Date(t),n=new Date(),days=Math.floor((new Date(n.toDateString())-new Date(d.toDateString()))/864e5),hm=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});return days<=0?'heute, '+hm+' Uhr':days==1?'gestern, '+hm+' Uhr':d.toLocaleDateString('de-DE')}
 const modIcons=['cube','box','star','gear'];
 async function load(){S=await api('state');document.body.dataset.theme=S.settings.theme;$('#ver').textContent='v'+S.appVersion;
   if(!cur)cur=S.versions[1]?.id||S.versions[0].id;render();
@@ -94,17 +114,18 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{tab=t.dataset.t;rend
 function foot(){const v=S.versions.find(x=>x.id==cur);$('#hint').innerHTML=`Ausgewählt: <b>Minecraft ${v.label}</b> · ${esc(v.sub)}`}
 function render(){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('sel',t.dataset.t==tab));foot();
   ({home,mods:modsPane,find:findPane,set:settings})[tab]()}
+function hero(){const v=S.versions.find(x=>x.id==cur);return `<div class="hero">${scene()}<div class="txt"><div class="lab">Ausgewählt</div><h1>Minecraft ${v.label}</h1><div class="note" style="font-size:14px">${esc(v.sub)}</div><div class="chips"><span class="chip">${v.mods} Mods aktiv</span><span class="chip">${v.installed?'eingerichtet':'wird beim ersten Start eingerichtet'}</span><span class="chip">Zuletzt gespielt: ${ago(v.lastPlayed)}</span></div></div></div>`}
 function home(){const p=$('#pane');
   p.innerHTML=(upd&&upd.available?`<div class="upbar c2"><span>Update ${esc(upd.latest)} ist da. Mods, Profile und Welten bleiben erhalten.</span><button class="btn pri c2" id="upgo">Jetzt aktualisieren</button></div>`:'')+
-  `<h2>Version wählen</h2><div class="sub">Jede Version hat eigene Mods und Welten.</div><div class="grid">`+
+  hero()+`<h2>Alle Versionen</h2><div class="sub">Jede Version hat eigene Mods und Welten.</div><div class="grid">`+
   S.versions.map(v=>`<button class="card c2 ${v.id==cur?'sel':''}" data-id="${v.id}"><span class="tile c2">${ico(v.mode=='pvp'?'sword':v.loader=='fabric'&&v.id=='1.21.11'?'grass':'nether')}</span><span class="grow"><div class="n">${v.label}</div><div class="s ${v.installed?'':'d'}">${v.installed?'eingerichtet':'noch nicht eingerichtet'}</div><div class="note">${esc(v.sub)} · ${v.mods} Mods</div></span></button>`).join('')+`</div>`;
   p.querySelectorAll('.card').forEach(b=>b.onclick=()=>{cur=b.dataset.id;render()});
   const g=$('#upgo');if(g)g.onclick=async e=>{e.target.innerHTML='<span class="spin"></span>';try{await api('update/apply',{});toast('Neustart…')}catch(x){toast(x.message,1);e.target.textContent='Nochmal'}}}
 async function modsPane(){
   const p=$('#pane');p.innerHTML='<div class="empty">Lade…</div>';const list=await api('mods?v='+cur);const v=S.versions.find(x=>x.id==cur);
   p.innerHTML=`<h2>Meine Mods · ${v.label}</h2><div class="sub">${list.filter(m=>m.enabled).length} von ${list.length} aktiv</div><div class="bar"><button class="btn pri c2" id="rec">★ Empfohlene installieren</button><button class="btn c2" id="fold">Ordner öffnen</button><button class="btn c2" id="cf">Von CurseForge übernehmen</button></div>`+
-   (list.length?`<div class="grid">`+list.map((m,i)=>`<div class="card c2 ${m.enabled?'':'off'}"><span class="tile c2">${ico(modIcons[i%4])}</span><span class="grow"><div class="n" title="${esc(m.title)}">${esc(m.title)}</div><div class="s ${m.enabled?'':'d'}">${m.enabled?'an':'aus'}</div></span><button class="x" data-r="${esc(m.file)}" title="Entfernen">✕</button><button class="sw ${m.enabled?'on':''}" data-f="${esc(m.file)}" title="an/aus"></button></div>`).join('')+`</div>`:'<div class="empty">Noch keine Mods. Nimm die empfohlenen oder such unter „Mods finden“.</div>');
-  p.querySelectorAll('.sw').forEach(b=>b.onclick=async()=>{await api('mods/toggle',{v:cur,file:b.dataset.f});modsPane()});
+   (list.length?`<div class="grid">`+list.map((m,i)=>`<div class="card c2 ${m.enabled?'':'off'}"><span class="tile c2">${m.file.startsWith('hcclient')?ico('lantern'):m.icon?`<img class="mi" src="/api/icon?u=${encodeURIComponent(m.icon)}" loading="lazy">`:ico('cube')}</span><span class="grow"><div class="n" title="${esc(m.title)}">${esc(m.title)}</div><div class="s ${m.enabled?'':'d'}">${m.enabled?'an':'aus'}</div></span><button class="x" data-r="${esc(m.file)}" title="Entfernen">✕</button><button class="sw ${m.enabled?'on':''}" data-f="${esc(m.file)}" title="an/aus"></button></div>`).join('')+`</div>`:'<div class="empty">Noch keine Mods. Nimm die empfohlenen oder such unter „Mods finden“.</div>');
+  fixImgs(p);p.querySelectorAll('.sw').forEach(b=>b.onclick=async()=>{await api('mods/toggle',{v:cur,file:b.dataset.f});modsPane()});
   p.querySelectorAll('.x').forEach(b=>b.onclick=async()=>{await api('mods/remove',{v:cur,file:b.dataset.r});modsPane()});
   $('#fold').onclick=()=>api('mods/openfolder',{v:cur});$('#cf').onclick=()=>cfPane();
   $('#rec').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.innerHTML='<span class="spin"></span>Lade Mods…';
@@ -120,8 +141,8 @@ async function cfPane(path){
 function findPane(){
   const v=S.versions.find(x=>x.id==cur),p=$('#pane');p.innerHTML=`<h2>Mods finden · ${v.label}</h2><div class="sub">Quelle: Modrinth. Pflicht-Abhängigkeiten werden automatisch mitinstalliert.</div><div class="bar"><input type="text" id="q" placeholder="Mod suchen…"><button class="btn pri c2" id="go">Suchen</button></div><div id="res"></div>`;
   const run=async()=>{$('#res').innerHTML='<div class="empty">Suche…</div>';try{const r=await api('search?v='+cur+'&q='+encodeURIComponent($('#q').value));
-    $('#res').innerHTML=r.hits.length?`<div class="grid">`+r.hits.map(h=>`<div class="card c2"><span class="tile c2">${h.icon_url?`<img src="${esc(h.icon_url)}" width="32" height="32" loading="lazy">`:ico('cube')}</span><span class="grow"><div class="n" title="${esc(h.title)}">${esc(h.title)}</div><div class="note" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis" title="${esc(h.description)}">${esc(h.description)}</div></span><button class="btn c2" data-p="${esc(h.project_id)}">+</button></div>`).join('')+`</div>`:'<div class="empty">Nichts gefunden.</div>';
-    $('#res').querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.innerHTML='<span class="spin"></span>';try{const r=await api('mods/add',{v:cur,project:b.dataset.p});b.textContent='✓';if(r.installed.length>1)toast('Inkl. Abhängigkeiten: '+r.installed.join(', '))}catch(x){toast(x.message,1);b.disabled=false;b.textContent='+'}})}catch(x){$('#res').innerHTML='';toast(x.message,1)}};
+    $('#res').innerHTML=r.hits.length?`<div class="grid">`+r.hits.map(h=>`<div class="card c2"><span class="tile c2">${h.icon_url?`<img class="mi" src="/api/icon?u=${encodeURIComponent(h.icon_url)}" loading="lazy">`:ico('cube')}</span><span class="grow"><div class="n" title="${esc(h.title)}">${esc(h.title)}</div><div class="note" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis" title="${esc(h.description)}">${esc(h.description)}</div></span><button class="btn c2" data-p="${esc(h.project_id)}">+</button></div>`).join('')+`</div>`:'<div class="empty">Nichts gefunden.</div>';
+    fixImgs($('#res'));$('#res').querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.innerHTML='<span class="spin"></span>';try{const r=await api('mods/add',{v:cur,project:b.dataset.p});b.textContent='✓';if(r.installed.length>1)toast('Inkl. Abhängigkeiten: '+r.installed.join(', '))}catch(x){toast(x.message,1);b.disabled=false;b.textContent='+'}})}catch(x){$('#res').innerHTML='';toast(x.message,1)}};
   $('#go').onclick=run;$('#q').onkeydown=e=>e.key=='Enter'&&run();run()}
 $('#play').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.innerHTML='<span class="spin"></span>Einrichten…';
   try{const r=await api('play',{v:cur});toast('Profil „'+r.profile+'“ ist gesetzt. Im Minecraft Launcher auf SPIELEN klicken.')}catch(x){toast(x.message,1)}
