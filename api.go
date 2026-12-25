@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const appVersion = "0.2.4"
+const appVersion = "0.2.5"
 const defaultUpdateRepo = "StreickerXD/my-client"
 
 func registerAPI(mux *http.ServeMux) {
@@ -301,8 +301,17 @@ func ensureOwnMod(p *Preset) {
 		return
 	}
 	os.MkdirAll(d, 0o755)
+	// Alte Fassungen mit anderem Dateinamen (hcclient-*.jar) entfernen, damit nichts doppelt liegt
+	if ents, err := os.ReadDir(d); err == nil {
+		for _, e := range ents {
+			n := strings.ToLower(e.Name())
+			if n != "hcclient.jar" && strings.HasPrefix(n, "hcclient") && strings.HasSuffix(n, ".jar") {
+				os.Remove(filepath.Join(d, e.Name()))
+			}
+		}
+	}
 	f := filepath.Join(d, "hcclient.jar")
-	if st, err := os.Stat(f); err == nil && st.Size() == int64(len(hcClientJar)) {
+	if cur, err := os.ReadFile(f); err == nil && sha256.Sum256(cur) == sha256.Sum256(hcClientJar) {
 		return
 	}
 	os.WriteFile(f, hcClientJar, 0o644)

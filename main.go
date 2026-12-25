@@ -18,6 +18,9 @@ import (
 //go:embed ui/index.html
 var indexHTML []byte
 
+//go:embed assets/pixel.ttf
+var fontTTF []byte
+
 //go:embed assets/hcclient.jar
 var hcClientJar []byte
 
@@ -140,7 +143,18 @@ func main() {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write([]byte(strings.NewReplacer("{{NAME}}", appName, "{{MARK}}", appMark).Replace(string(indexHTML))))
+		page := indexHTML
+		if f := os.Getenv("HCC_UI"); f != "" { // nur Entwicklung: UI von Platte
+			if b, err := os.ReadFile(f); err == nil {
+				page = b
+			}
+		}
+		w.Write([]byte(strings.NewReplacer("{{NAME}}", appName, "{{MARK}}", appMark).Replace(string(page))))
+	})
+	mux.HandleFunc("/font.ttf", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "font/ttf")
+		w.Header().Set("Cache-Control", "max-age=86400")
+		w.Write(fontTTF)
 	})
 	mux.HandleFunc("/api/ping", func(w http.ResponseWriter, r *http.Request) {
 		pingMu.Lock()

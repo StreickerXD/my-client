@@ -1,136 +1,139 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><title>{{NAME}}</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-[hidden]{display:none!important}
-:root{--bg:#0e0a0c;--bg2:#150f12;--card:#1c1418;--card2:#241a1f;--line:#33252b;--tx:#f3eaed;--mut:#a99ba1;--ac:#b3203f;--ac2:#e0415f;--acd:#7a1230;--glow:rgba(179,32,63,.35)}
-[data-theme=green]{--bg:#090d08;--bg2:#0e140c;--card:#131b11;--card2:#1a2417;--line:#26361f;--tx:#eef7ea;--mut:#9bb094;--ac:#39d11a;--ac2:#7dff3a;--acd:#1e7a0d;--glow:rgba(76,230,30,.3)}
+:root{--ac:#F2B544;--acl:#FFD27A;--acd:#8A6420;--on:#1A1306;--bg:#080C18;--pn:#101628;--cd:#182037;--cd2:#212B47;--ln:#26304D;--tx:#EEF1F8;--dim:#8E98B4;--warn:#FF7A66;--off:#3A4466;--glow:rgba(242,181,68,.16)}
+[data-theme=green]{--ac:#4BE02C;--acl:#9BFF7D;--acd:#1F7A12;--on:#06140A;--glow:rgba(75,224,44,.14)}
 *{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
 html,body{height:100%}
-body{font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;overflow:hidden;user-select:none}
+body{font:14px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:radial-gradient(900px 420px at 50% -120px,var(--glow),transparent),var(--bg);color:var(--tx);padding:16px;overflow:hidden;user-select:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-aside{width:250px;background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px}
-.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
-.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--ac2),var(--acd));display:grid;place-items:center;font-weight:800;letter-spacing:-1px;box-shadow:0 0 18px var(--glow)}
-.brand b{font-size:16px}.brand small{display:block;color:var(--mut);font-size:11px}
-.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);padding:6px 10px}
-#vlist{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px}
-.v{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;text-align:left;border:1px solid transparent}
-.v:hover{background:var(--card)}
-.v.sel{background:var(--card2);border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset,0 0 20px -6px var(--glow)}
-.v .n{font-weight:700;font-size:15px}.v .s{font-size:11px;color:var(--mut)}
-.dot{margin-left:auto;width:8px;height:8px;border-radius:50%;background:var(--line)}.dot.on{background:var(--ac2);box-shadow:0 0 8px var(--ac2)}
-.side-btn{padding:10px 12px;border-radius:10px;text-align:left;color:var(--mut);display:flex;gap:8px;justify-content:space-between}
-.side-btn:hover,.side-btn.sel{background:var(--card);color:var(--tx)}
-.badge{background:var(--ac);color:#fff;border-radius:99px;padding:0 8px;font-size:11px;line-height:18px}
-main{flex:1;display:flex;flex-direction:column;min-width:0;background:radial-gradient(900px 300px at 80% -10%,var(--glow),transparent)}
-.head{display:flex;align-items:center;gap:20px;padding:26px 32px 12px}
-.head h1{font-size:30px;letter-spacing:-.5px}.head p{color:var(--mut)}
-.play{margin-left:auto;padding:14px 46px;border-radius:12px;font-weight:800;font-size:17px;letter-spacing:.04em;background:linear-gradient(135deg,var(--ac2),var(--ac));color:#fff;box-shadow:0 6px 28px -4px var(--glow);transition:.15s}
-[data-theme=green] .play{color:#07120400;color:#061204}
-.play:hover{transform:translateY(-1px);filter:brightness(1.1)}.play:disabled{opacity:.5;cursor:wait}
-.tabs{display:flex;gap:4px;padding:0 32px;border-bottom:1px solid var(--line)}
-.tab{padding:10px 16px;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}
-.tab.sel{color:var(--tx);border-color:var(--ac2)}
-.pane{flex:1;overflow:auto;padding:20px 32px 32px}
-.row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px}
-.row img,.row .ph{width:40px;height:40px;border-radius:9px;background:var(--card2);flex:none;object-fit:cover}
-.row .t{font-weight:600}.row .d{color:var(--mut);font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.row .grow{flex:1;min-width:0}
-.btn{padding:8px 14px;border-radius:9px;background:var(--card2);border:1px solid var(--line)}.btn:hover{border-color:var(--ac)}
-.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}[data-theme=green] .btn.pri{color:#061204}
-.btn:disabled{opacity:.5}
-.bar{display:flex;gap:8px;margin-bottom:14px;align-items:center}
-input[type=text]{flex:1;padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--tx);user-select:text;outline:0}
+.c2,.c3,.shadow{}
+.wrap{height:100%}
+.panel{height:100%;background:var(--pn);border:1px solid var(--ln);border-radius:18px;display:flex;flex-direction:column;position:relative;overflow:hidden;box-shadow:0 20px 60px -20px #000}
+#grass{display:none}
+.top{height:60px;padding:0 24px;display:flex;align-items:center;gap:28px}
+.brand{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:700;letter-spacing:-.2px}.brand small{color:var(--dim);font-size:12px;font-weight:500}
+.tabs{margin-left:auto;display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px}
+.tab{padding:7px 16px;color:var(--dim);border-radius:9px;position:relative;font-weight:500;transition:.12s}
+.tab:hover{color:var(--tx)}.tab.sel{background:var(--cd2);color:var(--tx)}
+.badge{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--ac)}
+.body{flex:1;overflow:auto;padding:8px 28px 14px}
+.body::-webkit-scrollbar{width:8px}.body::-webkit-scrollbar-thumb{background:var(--ln);border-radius:9px}
+.foot{height:74px;padding:0 24px;display:flex;align-items:center;gap:16px;border-top:1px solid var(--ln);background:linear-gradient(0deg,var(--glow),transparent)}
+.foot .hint{color:var(--dim);flex:1}.foot b{color:var(--tx);font-weight:600}
+.btn{height:36px;padding:0 16px;border-radius:10px;background:var(--cd2);display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-weight:500;transition:.12s}
+.btn:hover{background:#2b375a}
+.btn.pri{background:var(--ac);color:var(--on);font-weight:700}.btn.pri:hover{background:var(--acl)}
+.btn.big{height:46px;padding:0 44px;font-size:16px;letter-spacing:.06em;border-radius:13px;box-shadow:0 8px 28px -8px var(--ac)}
+.btn:disabled{opacity:.55;cursor:wait}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.card{background:var(--cd);border:1px solid transparent;border-radius:14px;padding:11px 14px;display:flex;align-items:center;gap:14px;min-height:68px;text-align:left;width:100%;transition:.12s}
+button.card:hover,.card:hover{border-color:var(--ln);background:#1c2640}
+.card.sel{border-color:var(--ac);background:var(--cd2);box-shadow:0 0 0 1px var(--ac) inset,0 10px 30px -14px var(--ac)}
+.tile{width:42px;height:42px;background:var(--bg);border-radius:11px;display:grid;place-items:center;flex:none;overflow:hidden}
+.tile svg{width:22px;height:22px;fill:var(--ac)}.off .tile svg{fill:var(--off)}.tile img{border-radius:6px}
+.card .n{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .s{font-size:12px;color:var(--ac);font-weight:500}.off .s,.off .n{color:var(--dim)}.card .s.d{color:var(--dim)}
+.card .grow{flex:1;min-width:0}
+.sw{width:40px;height:22px;border-radius:99px;background:var(--off);position:relative;flex:none;transition:.15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#cfd6ea;transition:.15s}
+.sw.on{background:var(--ac)}.sw.on::after{left:21px;background:#fff}
+.x{color:var(--dim);padding:2px 8px;font-size:15px;border-radius:8px}.x:hover{color:var(--warn);background:var(--cd2)}
+h2{font-size:24px;font-weight:700;letter-spacing:-.4px;margin-bottom:2px;margin-top:8px}.sub{color:var(--dim);margin-bottom:18px}
+.bar{display:flex;gap:8px;margin-bottom:16px;align-items:center;flex-wrap:wrap}
+input[type=text]{flex:1;height:38px;padding:0 14px;background:var(--cd);border:1px solid transparent;border-radius:10px;color:var(--tx);font:inherit;user-select:text;outline:0;min-width:120px}
 input[type=text]:focus{border-color:var(--ac)}
-.sw{width:40px;height:22px;border-radius:99px;background:var(--line);position:relative;flex:none}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
-.sw.on{background:var(--ac)}.sw.on::after{left:21px}
-.off .t{opacity:.45;text-decoration:line-through}
-.x{color:var(--mut);padding:4px 8px}.x:hover{color:var(--ac2)}
-.set{max-width:640px}.set h3{margin:22px 0 8px}
-.themes{display:flex;gap:12px}.th{width:130px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card)}
-.th.sel{border-color:var(--ac2)}.th i{display:block;height:34px;border-radius:8px;margin-bottom:8px}
-input[type=range]{width:100%;accent-color:var(--ac2)}
-.empty{color:var(--mut);text-align:center;padding:40px 0}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:9}
-#toast div{background:var(--card2);border:1px solid var(--ac);padding:10px 18px;border-radius:10px;box-shadow:0 8px 30px #000a;max-width:560px;user-select:text}
-#toast .err{border-color:#ff5a5a}
-.spin{display:inline-block;width:14px;height:14px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px;margin-right:8px}@keyframes s{to{transform:rotate(360deg)}}
-.note{color:var(--mut);font-size:12px;margin-top:6px}
+.note{color:var(--dim);font-size:12.5px}
+.upbar{background:var(--cd2);border:1px solid var(--ac);border-radius:14px;padding:10px 16px;margin:8px 0 6px;display:flex;align-items:center;gap:12px}.upbar span{flex:1}
+.empty{color:var(--dim);text-align:center;padding:44px 0}
+#toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:9}
+#toast div{background:var(--cd2);border:1px solid var(--ac);border-radius:12px;padding:10px 18px;max-width:560px;user-select:text;box-shadow:0 12px 40px #000a}#toast .err{border-color:var(--warn)}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid #0004;border-top-color:currentColor;border-radius:50%;animation:s .7s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+.set{max-width:660px}.set h3{margin:22px 0 10px;font-size:15px;font-weight:600}
+.themes{display:flex;gap:10px}.th{width:160px;padding:10px;background:var(--cd);border:1px solid transparent;border-radius:14px;text-align:left}.th.sel{border-color:var(--ac)}.th i{display:block;height:26px;border-radius:8px;margin-bottom:8px}
+input[type=range]{width:100%;accent-color:var(--ac)}
 </style></head><body data-theme="wine">
-<aside>
-  <div class="brand"><div class="logo">{{MARK}}</div><div><b>{{NAME}}</b><small id="ver">v0.2.4</small></div></div>
-  <div class="lbl">Versionen</div>
-  <div id="vlist"></div>
-  <button class="side-btn" id="goSet"><span>⚙ Einstellungen</span><span class="badge" id="upBadge" hidden>Update</span></button>
-</aside>
-<main>
-  <div id="upbar" hidden style="display:flex;align-items:center;gap:12px;padding:10px 32px;background:linear-gradient(90deg,var(--acd),transparent);border-bottom:1px solid var(--line)"><span id="uptxt" style="flex:1"></span><button class="btn pri" id="upgo">Jetzt aktualisieren</button></div>
-  <div id="vview">
-    <div class="head"><div><h1 id="hv">–</h1><p id="hs"></p></div><button class="play" id="play">SPIELEN</button></div>
-    <div class="tabs"><button class="tab sel" data-t="mods">Meine Mods</button><button class="tab" data-t="find">Mods finden</button></div>
-  </div>
-  <div class="pane" id="pane"></div>
-</main>
+<div class="wrap shadow"><div class="panel c3">
+  <svg id="grass" preserveAspectRatio="none"></svg>
+  <div class="top"><div class="brand"><span id="logo"></span>{{NAME}} <small id="ver">v0.2.5</small></div>
+    <div class="tabs"><button class="tab" data-t="home">Übersicht</button><button class="tab" data-t="mods">Meine Mods</button><button class="tab" data-t="find">Mods finden</button><button class="tab" data-t="set">Einstellungen<i class="badge" id="upBadge" hidden></i></button></div></div>
+  <div class="body" id="pane"></div>
+  <div class="foot"><div class="hint" id="hint"></div><button class="btn pri big c2" id="play">SPIELEN</button></div>
+</div></div>
 <div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s);
-let S=null,cur=null,tab='mods',view='v';
+let S=null,cur=null,tab=location.hash.slice(1)||'home',upd=null;
 const api=async(p,body)=>{const r=await fetch('/api/'+p,body?{method:'POST',body:JSON.stringify(body)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||'Fehler');return j};
-const toast=(m,err)=>{[...$('#toast').children].forEach(c=>{if(c.textContent==m)c.remove()});const d=document.createElement('div');d.textContent=m;if(err)d.className='err';$('#toast').append(d);setTimeout(()=>d.remove(),err?9000:4500)};
+const toast=(m,err)=>{[...$('#toast').children].forEach(c=>{if(c.textContent==m)c.remove()});const d=document.createElement('div');d.textContent=m;d.className='c2'+(err?' err':'');$('#toast').append(d);setTimeout(()=>d.remove(),err?9000:4500)};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 setInterval(()=>fetch('/api/ping').catch(()=>{}),3000);fetch('/api/ping');
-
+/* 8x8 Pixel-Icons */
+const IC={
+ cube:['..####..','.#....#.','#.####.#','#.#..#.#','#.####.#','#......#','.#....#.','..####..'],
+ play:['.#......','.###....','.#####..','.#######','.#####..','.###....','.#......','........'],
+ grass:['..####..','.######.','########','#.#.#.#.','.#.#.#.#','#.#.#.#.','########','########'],
+ lantern:['...##...','..####..','.#.##.#.','.#....#.','.#.##.#.','.#.##.#.','..####..','...##...'],
+ nether:['########','#.#..#.#','#..##..#','##.##.##','#..##..#','#.#..#.#','########','........'],
+ star:['...##...','...##...','########','.######.','..####..','.##..##.','##....##','........'],
+ gear:['..#..#..','.######.','########','###..###','###..###','########','.######.','..#..#..'],
+ sword:['......##','.....###','....###.','#..###..','.####...','..##....','.#.#....','#.......'],
+ box:['########','#......#','########','#.####.#','#.#..#.#','#.####.#','#......#','########'],
+};
+const ico=(n,cls='')=>`<svg class="${cls}" viewBox="0 0 8 8" shape-rendering="crispEdges">${IC[n].map((r,y)=>[...r].map((c,x)=>c=='#'?`<rect x="${x}" y="${y}" width="1" height="1"/>`:'').join('')).join('')}</svg>`;
+$('#logo').innerHTML=`<span class="tile" style="display:inline-grid;width:34px;height:34px;background:var(--glow);box-shadow:0 0 18px var(--glow)">${ico('lantern')}</span>`;
+function grass(){return;const w=Math.ceil(innerWidth/2),sv=$('#grass');sv.setAttribute('viewBox',`0 0 ${w} 4`);let h='<rect width="'+w+'" height="1" fill="var(--ac)"/>';let seed=7;const r=()=>(seed=(seed*9301+49297)%233280)/233280;
+ for(let x=0;x<w;x++){const d=Math.floor(r()*4);if(d)h+=`<rect x="${x}" y="1" width="1" height="${d}" fill="var(--ac)"/>`;if(r()<.12)h+=`<rect x="${x}" y="0" width="1" height="1" fill="var(--acl)"/>`}sv.innerHTML=h;sv.style.height='8px'}
+addEventListener('resize',grass);grass();
+const modIcons=['cube','box','star','gear'];
 async function load(){S=await api('state');document.body.dataset.theme=S.settings.theme;$('#ver').textContent='v'+S.appVersion;
-  if(!cur)cur=S.versions[1]?.id||S.versions[0].id;renderList();render();
-  api('update/check').then(u=>{if(u.available){$('#upBadge').hidden=false;$('#upbar').hidden=false;$('#uptxt').textContent='Update '+u.latest+' ist da. Mods, Profile und Welten bleiben erhalten.';$('#upgo').onclick=async e=>{e.target.innerHTML='<span class="spin"></span>';try{await api('update/apply',{});$('#uptxt').textContent='Neustart…'}catch(x){toast(x.message,1);e.target.textContent='Nochmal'}}}}).catch(()=>{})}
-function renderList(){$('#vlist').innerHTML=S.versions.map(v=>`<button class="v ${view=='v'&&v.id==cur?'sel':''}" data-id="${v.id}"><div><div class="n">${v.label}</div><div class="s">${esc(v.sub)}</div></div><span class="dot ${v.installed?'on':''}" title="${v.installed?'eingerichtet':'noch nicht eingerichtet'}"></span></button>`).join('');
-  document.querySelectorAll('.v').forEach(b=>b.onclick=()=>{cur=b.dataset.id;view='v';tab='mods';render();renderList()});
-  $('#goSet').classList.toggle('sel',view=='s')}
-$('#goSet').onclick=()=>{view='s';render();renderList()};
+  if(!cur)cur=S.versions[1]?.id||S.versions[0].id;render();
+  api('update/check').then(u=>{upd=u;if(u.available){$('#upBadge').hidden=false;if(tab=='home')render()}}).catch(()=>{})}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{tab=t.dataset.t;render()});
-function render(){
-  $('#vview').hidden=view!='v';
-  if(view=='s')return settings();
-  const v=S.versions.find(x=>x.id==cur);$('#hv').textContent='Minecraft '+v.label;$('#hs').textContent=v.sub+(v.installed?' · eingerichtet':' · wird beim ersten Start eingerichtet');
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('sel',t.dataset.t==tab));
-  tab=='mods'?modsPane():findPane()}
+function foot(){const v=S.versions.find(x=>x.id==cur);$('#hint').innerHTML=`Ausgewählt: <b>Minecraft ${v.label}</b> · ${esc(v.sub)}`}
+function render(){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('sel',t.dataset.t==tab));foot();
+  ({home,mods:modsPane,find:findPane,set:settings})[tab]()}
+function home(){const p=$('#pane');
+  p.innerHTML=(upd&&upd.available?`<div class="upbar c2"><span>Update ${esc(upd.latest)} ist da. Mods, Profile und Welten bleiben erhalten.</span><button class="btn pri c2" id="upgo">Jetzt aktualisieren</button></div>`:'')+
+  `<h2>Version wählen</h2><div class="sub">Jede Version hat eigene Mods und Welten.</div><div class="grid">`+
+  S.versions.map(v=>`<button class="card c2 ${v.id==cur?'sel':''}" data-id="${v.id}"><span class="tile c2">${ico(v.mode=='pvp'?'sword':v.loader=='fabric'&&v.id=='1.21.11'?'grass':'nether')}</span><span class="grow"><div class="n">${v.label}</div><div class="s ${v.installed?'':'d'}">${v.installed?'eingerichtet':'noch nicht eingerichtet'}</div><div class="note">${esc(v.sub)} · ${v.mods} Mods</div></span></button>`).join('')+`</div>`;
+  p.querySelectorAll('.card').forEach(b=>b.onclick=()=>{cur=b.dataset.id;render()});
+  const g=$('#upgo');if(g)g.onclick=async e=>{e.target.innerHTML='<span class="spin"></span>';try{await api('update/apply',{});toast('Neustart…')}catch(x){toast(x.message,1);e.target.textContent='Nochmal'}}}
 async function modsPane(){
-  const p=$('#pane');p.innerHTML='<div class="empty">Lade…</div>';const list=await api('mods?v='+cur);
-  p.innerHTML=`<div class="bar"><button class="btn pri" id="rec">★ Empfohlene Mods installieren</button><button class="btn" id="fold">📁 Ordner öffnen</button><button class="btn" id="cf">⬇ Von CurseForge übernehmen</button><span class="note" style="margin:0 0 0 auto">${list.filter(m=>m.enabled).length} von ${list.length} aktiv</span></div>`+
-   (list.length?list.map(m=>`<div class="row ${m.enabled?'':'off'}"><div class="ph"></div><div class="grow"><div class="t">${esc(m.title)}</div><div class="d">${esc(m.version||m.file)} · ${m.sizeKB} KB</div></div><button class="sw ${m.enabled?'on':''}" data-f="${esc(m.file)}" title="an/aus"></button><button class="x" data-r="${esc(m.file)}" title="Entfernen">✕</button></div>`).join(''):'<div class="empty">Noch keine Mods. Nimm die empfohlenen oder such unter „Mods finden“.</div>');
+  const p=$('#pane');p.innerHTML='<div class="empty">Lade…</div>';const list=await api('mods?v='+cur);const v=S.versions.find(x=>x.id==cur);
+  p.innerHTML=`<h2>Meine Mods · ${v.label}</h2><div class="sub">${list.filter(m=>m.enabled).length} von ${list.length} aktiv</div><div class="bar"><button class="btn pri c2" id="rec">★ Empfohlene installieren</button><button class="btn c2" id="fold">Ordner öffnen</button><button class="btn c2" id="cf">Von CurseForge übernehmen</button></div>`+
+   (list.length?`<div class="grid">`+list.map((m,i)=>`<div class="card c2 ${m.enabled?'':'off'}"><span class="tile c2">${ico(modIcons[i%4])}</span><span class="grow"><div class="n" title="${esc(m.title)}">${esc(m.title)}</div><div class="s ${m.enabled?'':'d'}">${m.enabled?'an':'aus'}</div></span><button class="x" data-r="${esc(m.file)}" title="Entfernen">✕</button><button class="sw ${m.enabled?'on':''}" data-f="${esc(m.file)}" title="an/aus"></button></div>`).join('')+`</div>`:'<div class="empty">Noch keine Mods. Nimm die empfohlenen oder such unter „Mods finden“.</div>');
   p.querySelectorAll('.sw').forEach(b=>b.onclick=async()=>{await api('mods/toggle',{v:cur,file:b.dataset.f});modsPane()});
   p.querySelectorAll('.x').forEach(b=>b.onclick=async()=>{await api('mods/remove',{v:cur,file:b.dataset.r});modsPane()});
-  $('#fold').onclick=()=>api('mods/openfolder',{v:cur});
-  $('#cf').onclick=()=>cfPane();
-  $('#rec').onclick=async e=>{e.target.disabled=true;e.target.innerHTML='<span class="spin"></span>Lade Mods…';
-    try{const r=await api('mods/recommended',{v:cur});toast(r.installed.length+' Mods installiert'+(r.skipped.length?' · nicht verfügbar für diese Version: '+r.skipped.join(', '):''));}catch(x){toast(x.message,1)}modsPane();load()}}
+  $('#fold').onclick=()=>api('mods/openfolder',{v:cur});$('#cf').onclick=()=>cfPane();
+  $('#rec').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.innerHTML='<span class="spin"></span>Lade Mods…';
+    try{const r=await api('mods/recommended',{v:cur});toast(r.installed.length+' Mods installiert'+(r.skipped.length?' · nicht verfügbar für diese Version: '+r.skipped.join(', '):''))}catch(x){toast(x.message,1)}modsPane();load()}}
 async function cfPane(path){
   const p=$('#pane');p.innerHTML='<div class="empty">Suche CurseForge-Instanzen…</div>';
   let l=[];try{l=await api('curseforge/scan'+(path?'?path='+encodeURIComponent(path):''))}catch(x){toast(x.message,1)}
-  p.innerHTML=`<div class="bar"><button class="btn" id="cfb">← Zurück</button><input type="text" id="cfp" placeholder="Anderer Instances-Ordner, z. B. X:\\Games\\curseforge\\minecraft\\Instances" value="${esc(path||'')}"><button class="btn" id="cfs">Suchen</button></div><div class="note" style="margin:0 0 12px">Es wird nur KOPIERT. Deine CurseForge-Instanzen, Mods und Welten bleiben unverändert.</div>`+
-  (l.length?l.map((i,n)=>`<div class="row"><div class="grow"><div class="t">${esc(i.name)}</div><div class="d">Minecraft ${esc(i.mc)} · ${esc(i.loader)} · ${i.mods} Mods · ${i.saves} Welten</div></div>${i.preset?`<label class="note"><input type="checkbox" data-m="${n}" checked> Mods</label><label class="note"><input type="checkbox" data-s="${n}"> Welten</label><button class="btn pri" data-i="${n}">Übernehmen in ${esc(i.preset)}</button>`:'<span class="note">Version/Loader nicht in '+'der Liste</span>'}</div>`).join(''):'<div class="empty">Keine Instanzen gefunden. Gib oben den Instances-Ordner an.</div>');
+  p.innerHTML=`<h2>Von CurseForge übernehmen</h2><div class="sub">Es wird nur KOPIERT. Deine CurseForge-Instanzen, Mods und Welten bleiben unverändert.</div><div class="bar"><button class="btn c2" id="cfb">← Zurück</button><input type="text" id="cfp" placeholder="Anderer Instances-Ordner" value="${esc(path||'')}"><button class="btn c2" id="cfs">Suchen</button></div>`+
+  (l.length?l.map((i,n)=>`<div class="card c2" style="margin-bottom:6px"><span class="grow"><div class="n">${esc(i.name)}</div><div class="note">Minecraft ${esc(i.mc)} · ${esc(i.loader)} · ${i.mods} Mods · ${i.saves} Welten</div></span>${i.preset?`<label class="note"><input type="checkbox" data-m="${n}" checked> Mods</label><label class="note"><input type="checkbox" data-s="${n}"> Welten</label><button class="btn pri c2" data-i="${n}">Übernehmen in ${esc(i.preset)}</button>`:'<span class="note">Version/Loader nicht in der Liste</span>'}</div>`).join(''):'<div class="empty">Keine Instanzen gefunden. Gib oben den Instances-Ordner an.</div>');
   $('#cfb').onclick=()=>render();$('#cfs').onclick=()=>cfPane($('#cfp').value.trim());
   p.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{const n=b.dataset.i,i=l[n];b.disabled=true;b.innerHTML='<span class="spin"></span>Kopiere…';
     try{const r=await api('curseforge/import',{dir:i.dir,v:i.preset,mods:p.querySelector(`[data-m="${n}"]`).checked,saves:p.querySelector(`[data-s="${n}"]`).checked});b.textContent='✓ '+(r.mods||0)+' Mods, '+(r.files||0)+' Dateien kopiert';cur=i.preset;load()}catch(x){toast(x.message,1);b.disabled=false;b.textContent='Nochmal'}})}
 function findPane(){
-  const p=$('#pane');p.innerHTML=`<div class="bar"><input type="text" id="q" placeholder="Mods für diese Version suchen (Modrinth)…"><button class="btn pri" id="go">Suchen</button></div><div id="res"></div>`;
+  const v=S.versions.find(x=>x.id==cur),p=$('#pane');p.innerHTML=`<h2>Mods finden · ${v.label}</h2><div class="sub">Quelle: Modrinth. Pflicht-Abhängigkeiten werden automatisch mitinstalliert.</div><div class="bar"><input type="text" id="q" placeholder="Mod suchen…"><button class="btn pri c2" id="go">Suchen</button></div><div id="res"></div>`;
   const run=async()=>{$('#res').innerHTML='<div class="empty">Suche…</div>';try{const r=await api('search?v='+cur+'&q='+encodeURIComponent($('#q').value));
-    $('#res').innerHTML=r.hits.length?r.hits.map(h=>`<div class="row">${h.icon_url?`<img src="${esc(h.icon_url)}" loading="lazy">`:'<div class="ph"></div>'}<div class="grow"><div class="t">${esc(h.title)} <span class="note">von ${esc(h.author)} · ${(h.downloads/1000|0)}k Downloads</span></div><div class="d">${esc(h.description)}</div></div><button class="btn" data-p="${esc(h.project_id)}">+ Hinzufügen</button></div>`).join(''):'<div class="empty">Nichts gefunden.</div>';
-    $('#res').querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.innerHTML='<span class="spin"></span>';try{const r=await api('mods/add',{v:cur,project:b.dataset.p});b.textContent=r.installed.length?'✓ Installiert':'✓ Schon da';if(r.installed.length>1)toast('Inkl. Abhängigkeiten: '+r.installed.join(', '))}catch(x){toast(x.message,1);b.disabled=false;b.textContent='+ Hinzufügen'}})}catch(x){$('#res').innerHTML='';toast(x.message,1)}};
+    $('#res').innerHTML=r.hits.length?`<div class="grid">`+r.hits.map(h=>`<div class="card c2"><span class="tile c2">${h.icon_url?`<img src="${esc(h.icon_url)}" width="32" height="32" loading="lazy">`:ico('cube')}</span><span class="grow"><div class="n" title="${esc(h.title)}">${esc(h.title)}</div><div class="note" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis" title="${esc(h.description)}">${esc(h.description)}</div></span><button class="btn c2" data-p="${esc(h.project_id)}">+</button></div>`).join('')+`</div>`:'<div class="empty">Nichts gefunden.</div>';
+    $('#res').querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.innerHTML='<span class="spin"></span>';try{const r=await api('mods/add',{v:cur,project:b.dataset.p});b.textContent='✓';if(r.installed.length>1)toast('Inkl. Abhängigkeiten: '+r.installed.join(', '))}catch(x){toast(x.message,1);b.disabled=false;b.textContent='+'}})}catch(x){$('#res').innerHTML='';toast(x.message,1)}};
   $('#go').onclick=run;$('#q').onkeydown=e=>e.key=='Enter'&&run();run()}
 $('#play').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.innerHTML='<span class="spin"></span>Einrichten…';
   try{const r=await api('play',{v:cur});toast('Profil „'+r.profile+'“ ist gesetzt. Im Minecraft Launcher auf SPIELEN klicken.')}catch(x){toast(x.message,1)}
   b.disabled=false;b.textContent='SPIELEN';load()};
 function settings(){const s=S.settings;
-  $('#pane').innerHTML=`<div class="set"><h1>Einstellungen</h1>
-  <h3>Farbe</h3><div class="themes"><button class="th ${s.theme=='wine'?'sel':''}" data-th="wine"><i style="background:linear-gradient(135deg,#e0415f,#7a1230)"></i>Weinrot</button><button class="th ${s.theme=='green'?'sel':''}" data-th="green"><i style="background:linear-gradient(135deg,#7dff3a,#1e7a0d)"></i>Giftgrün</button></div>
-  <h3>Arbeitsspeicher: <span id="ramv">${(s.RamMB/1024).toFixed(1)}</span> GB</h3><input type="range" id="ram" min="1024" max="16384" step="512" value="${s.ramMB}"><div class="note">8-GB-PC: 3 GB. Mehr als die Hälfte vom RAM bringt nichts.</div>
-  <h3>Performance</h3><div class="row"><div class="grow"><div class="t">Low-End-Modus</div><div class="d">Niedrige Startgrafik (Sichtweite 8, schnell, wenig Partikel) für neue Instanzen. Bestehende options.txt bleibt unangetastet.</div></div><button class="sw ${s.lowEnd?'on':''}" id="le"></button></div>
-  <div class="row"><div class="grow"><div class="t">Nach dem Start schließen</div><div class="d">Der Client beendet sich, sobald der Minecraft Launcher offen ist (spart RAM).</div></div><button class="sw ${s.closeOnPlay?'on':''}" id="cp"></button></div>
-  <h3>Updates</h3><div class="row"><div class="grow"><div class="t">Version ${S.appVersion}</div><div class="d" id="upd">Mods, Profile, Welten und Einstellungen bleiben bei einem Update erhalten.</div></div><button class="btn" id="chk">Auf Updates prüfen</button></div>
-  <div class="bar"><input type="text" id="repo" placeholder="Update-Quelle (Standard: StreickerXD/my-client)" value="${esc(s.updateRepo||'')}"></div>
+  $('#pane').innerHTML=`<div class="set"><h2>Einstellungen</h2>
+  <h3>Farbe</h3><div class="themes"><button class="th c2 ${s.theme=='wine'?'sel':''}" data-th="wine"><i style="background:linear-gradient(90deg,#E2546C,#681224)"></i>Weinrot</button><button class="th c2 ${s.theme=='green'?'sel':''}" data-th="green"><i style="background:linear-gradient(90deg,#80FF60,#14600A)"></i>Giftgrün</button></div>
+  <h3>Arbeitsspeicher: <span id="ramv">${(s.ramMB/1024).toFixed(1)}</span> GB</h3><input type="range" id="ram" min="1024" max="16384" step="512" value="${s.ramMB}"><div class="note">8-GB-PC: 3 GB. Mehr als die Hälfte vom RAM bringt nichts.</div>
+  <h3>Performance</h3><div class="card c2" style="margin-bottom:6px"><span class="grow"><div class="n">Low-End-Modus</div><div class="note">Niedrige Startgrafik für neue Instanzen. Bestehende options.txt bleibt unangetastet.</div></span><button class="sw ${s.lowEnd?'on':''}" id="le"></button></div>
+  <div class="card c2"><span class="grow"><div class="n">Nach dem Start schließen</div><div class="note">Spart RAM, sobald der Minecraft Launcher offen ist.</div></span><button class="sw ${s.closeOnPlay?'on':''}" id="cp"></button></div>
+  <h3>Updates</h3><div class="card c2"><span class="grow"><div class="n">Version ${S.appVersion}</div><div class="note" id="upd">Mods, Profile, Welten und Einstellungen bleiben bei einem Update erhalten.</div></span><button class="btn c2" id="chk">Auf Updates prüfen</button></div>
+  <div class="bar" style="margin-top:8px"><input type="text" id="repo" placeholder="Update-Quelle (Standard: StreickerXD/my-client)" value="${esc(s.updateRepo||'')}"></div>
   <div class="note">Daten liegen in %APPDATA%\\HC-Client, deine Welten in .minecraft bleiben unberührt.</div></div>`;
   const save=async n=>{Object.assign(S.settings,n);await api('settings',S.settings);document.body.dataset.theme=S.settings.theme};
   document.querySelectorAll('.th').forEach(b=>b.onclick=async()=>{await save({theme:b.dataset.th});settings()});
@@ -139,7 +142,7 @@ function settings(){const s=S.settings;
   $('#repo').onchange=e=>save({updateRepo:e.target.value.trim()});
   $('#chk').onclick=async()=>{const u=await api('update/check');if(!u.configured)return $('#upd').textContent=u.message;
     if(!u.available)return $('#upd').textContent='Du hast die neueste Version ('+u.current+').';
-    $('#upd').innerHTML=`Neu: ${esc(u.latest)} `;const b=document.createElement('button');b.className='btn pri';b.textContent='Jetzt aktualisieren';$('#upd').append(b);
+    $('#upd').innerHTML=`Neu: ${esc(u.latest)} `;const b=document.createElement('button');b.className='btn pri c2';b.textContent='Jetzt aktualisieren';$('#upd').append(b);
     b.onclick=async()=>{b.innerHTML='<span class="spin"></span>';try{await api('update/apply',{});$('#upd').textContent='Neustart…'}catch(x){toast(x.message,1);b.textContent='Nochmal'}}}}
 load();
 </script></body></html>
