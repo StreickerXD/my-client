@@ -88,6 +88,10 @@ h2{font-size:26px;font-weight:600;letter-spacing:0}.hero h1{font-size:40px;font-
 .brand{font-size:20px;font-weight:600}.tab{font-family:Pix,"Segoe UI",sans-serif;font-size:16px}
 .card .n.vn{font-family:Pix,"Segoe UI";font-size:20px}
 .lab{font-family:Pix}
+.btn.big,.btn.pri{border-radius:0}
+.num{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-weight:700;letter-spacing:-.5px}
+.brand small{font-family:"Segoe UI",system-ui,sans-serif}
+.card .n.vn{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-weight:700;font-size:19px}
 /* Blockknopf: Kante unten, sinkt beim Klick ein */
 .btn.pri{box-shadow:inset 0 3px 0 #ffffff55,inset 0 -5px 0 #0004;border-bottom:3px solid transparent;transition:none}
 .btn.big{font-family:Pix,"Segoe UI";font-size:22px;letter-spacing:.08em;height:52px;box-shadow:inset 0 4px 0 #ffffff66,inset 0 -6px 0 #0004,0 0 28px -6px var(--ac)}
@@ -119,6 +123,7 @@ const $=s=>document.querySelector(s);
 let S=null,cur=null,tab=location.hash.slice(1)||'home',upd=null;
 const api=async(p,body)=>{const r=await fetch('/api/'+p,body?{method:'POST',body:JSON.stringify(body)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||'Fehler');return j};
 const toast=(m,err)=>{[...$('#toast').children].forEach(c=>{if(c.textContent==m)c.remove()});const d=document.createElement('div');d.textContent=m;d.className='c2'+(err?' err':'');$('#toast').append(d);setTimeout(()=>d.remove(),err?9000:4500)};
+const nm=s=>esc(s).replace(/[0-9][0-9.]*/g,m=>`<span class="num">${m}</span>`);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 setInterval(()=>fetch('/api/ping').catch(()=>{}),3000);fetch('/api/ping');
 /* 8x8 Pixel-Icons */
@@ -172,7 +177,7 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{tab=t.dataset.t;rend
 function foot(){const v=S.versions.find(x=>x.id==cur);$('#hint').innerHTML=`Ausgewählt: <b>Minecraft ${v.label}</b> · ${esc(v.sub)}`}
 function render(){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('sel',t.dataset.t==tab));foot();
   ({home,mods:modsPane,find:findPane,set:settings})[tab]()}
-function hero(){const v=S.versions.find(x=>x.id==cur);return `<div class="hero">${scene()}${[[58,30,0],[67,55,2],[80,38,4],[90,62,1]].map(f=>`<i class="ff" style="left:${f[0]}%;top:${f[1]}%;animation-delay:-${f[2]}s"></i>`).join('')}<div class="txt"><div class="lab">Ausgewählt</div><h1>Minecraft ${v.label}</h1><div class="note" style="font-size:14px">${esc(v.sub)}</div><div class="chips"><span class="chip">${v.mods} Mods aktiv</span><span class="chip">${v.installed?'eingerichtet':'wird beim ersten Start eingerichtet'}</span><span class="chip">Zuletzt gespielt: ${ago(v.lastPlayed)}</span></div></div></div>`}
+function hero(){const v=S.versions.find(x=>x.id==cur);return `<div class="hero">${scene()}${[[58,30,0],[67,55,2],[80,38,4],[90,62,1]].map(f=>`<i class="ff" style="left:${f[0]}%;top:${f[1]}%;animation-delay:-${f[2]}s"></i>`).join('')}<div class="txt"><div class="lab">Ausgewählt</div><h1>Minecraft ${nm(v.label)}</h1><div class="note" style="font-size:14px">${esc(v.sub)}</div><div class="chips"><span class="chip">${v.mods} Mods aktiv</span><span class="chip">${v.installed?'eingerichtet':'wird beim ersten Start eingerichtet'}</span><span class="chip">Zuletzt gespielt: ${ago(v.lastPlayed)}</span></div></div></div>`}
 function home(){const p=$('#pane');
   p.innerHTML=(upd&&upd.available?`<div class="upbar c2"><span>Update ${esc(upd.latest)} ist da. Mods, Profile und Welten bleiben erhalten.</span><button class="btn pri c2" id="upgo">Jetzt aktualisieren</button></div>`:'')+
   hero()+`<h2>Alle Versionen</h2><div class="sub">Jede Version hat eigene Mods und Welten.</div><div class="grid">`+
@@ -181,7 +186,7 @@ function home(){const p=$('#pane');
   const g=$('#upgo');if(g)g.onclick=async e=>{e.target.innerHTML='<span class="spin"></span>';try{await api('update/apply',{});toast('Neustart…')}catch(x){toast(x.message,1);e.target.textContent='Nochmal'}}}
 async function modsPane(){
   const p=$('#pane');p.innerHTML='<div class="empty">Lade…</div>';const list=await api('mods?v='+cur);const v=S.versions.find(x=>x.id==cur);
-  p.innerHTML=`<h2>Meine Mods · ${v.label}</h2><div class="sub">${list.filter(m=>m.enabled).length} von ${list.length} aktiv</div><div class="bar"><button class="btn pri c2" id="rec">★ Empfohlene installieren</button><button class="btn c2" id="fold">Ordner öffnen</button><button class="btn c2" id="cf">Von CurseForge übernehmen</button></div>`+
+  p.innerHTML=`<h2>Meine Mods · ${nm(v.label)}</h2><div class="sub">${list.filter(m=>m.enabled).length} von ${list.length} aktiv</div><div class="bar"><button class="btn pri c2" id="rec">★ Empfohlene installieren</button><button class="btn c2" id="fold">Ordner öffnen</button><button class="btn c2" id="cf">Von CurseForge übernehmen</button></div>`+
    (list.length?`<div class="grid">`+list.map((m,i)=>`<div class="card c2 ${m.enabled?'':'off'}" style="--v:${(i*7)%5}"><span class="tile c2">${m.file.startsWith('hcclient')?ico('lantern'):m.icon?`<img class="mi" src="/api/icon?u=${encodeURIComponent(m.icon)}" loading="lazy">`:ico('cube')}</span><span class="grow"><div class="n" title="${esc(m.title)}">${esc(m.title)}</div><div class="s ${m.enabled?'':'d'}">${m.enabled?'an':'aus'}</div></span><button class="x" data-r="${esc(m.file)}" title="Entfernen">✕</button><button class="sw ${m.enabled?'on':''}" data-f="${esc(m.file)}" title="an/aus"></button></div>`).join('')+`</div>`:'<div class="empty">Noch keine Mods. Nimm die empfohlenen oder such unter „Mods finden“.</div>');
   fixImgs(p);p.querySelectorAll('.sw').forEach(b=>b.onclick=async()=>{await api('mods/toggle',{v:cur,file:b.dataset.f});modsPane()});
   p.querySelectorAll('.x').forEach(b=>b.onclick=async()=>{await api('mods/remove',{v:cur,file:b.dataset.r});modsPane()});
@@ -197,7 +202,7 @@ async function cfPane(path){
   p.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{const n=b.dataset.i,i=l[n];b.disabled=true;b.innerHTML='<span class="spin"></span>Kopiere…';
     try{const r=await api('curseforge/import',{dir:i.dir,v:i.preset,mods:p.querySelector(`[data-m="${n}"]`).checked,saves:p.querySelector(`[data-s="${n}"]`).checked});b.textContent='✓ '+(r.mods||0)+' Mods, '+(r.files||0)+' Dateien kopiert';cur=i.preset;load()}catch(x){toast(x.message,1);b.disabled=false;b.textContent='Nochmal'}})}
 function findPane(){
-  const v=S.versions.find(x=>x.id==cur),p=$('#pane');p.innerHTML=`<h2>Mods finden · ${v.label}</h2><div class="sub">Quelle: Modrinth. Pflicht-Abhängigkeiten werden automatisch mitinstalliert.</div><div class="bar"><input type="text" id="q" placeholder="Mod suchen…"><button class="btn pri c2" id="go">Suchen</button></div><div id="res"></div>`;
+  const v=S.versions.find(x=>x.id==cur),p=$('#pane');p.innerHTML=`<h2>Mods finden · ${nm(v.label)}</h2><div class="sub">Quelle: Modrinth. Pflicht-Abhängigkeiten werden automatisch mitinstalliert.</div><div class="bar"><input type="text" id="q" placeholder="Mod suchen…"><button class="btn pri c2" id="go">Suchen</button></div><div id="res"></div>`;
   const run=async()=>{$('#res').innerHTML='<div class="empty">Suche…</div>';try{const r=await api('search?v='+cur+'&q='+encodeURIComponent($('#q').value));
     $('#res').innerHTML=r.hits.length?`<div class="grid">`+r.hits.map(h=>`<div class="card c2"><span class="tile c2">${h.icon_url?`<img class="mi" src="/api/icon?u=${encodeURIComponent(h.icon_url)}" loading="lazy">`:ico('cube')}</span><span class="grow"><div class="n" title="${esc(h.title)}">${esc(h.title)}</div><div class="note" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis" title="${esc(h.description)}">${esc(h.description)}</div></span><button class="btn c2" data-p="${esc(h.project_id)}">+</button></div>`).join('')+`</div>`:'<div class="empty">Nichts gefunden.</div>';
     fixImgs($('#res'));$('#res').querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.innerHTML='<span class="spin"></span>';try{const r=await api('mods/add',{v:cur,project:b.dataset.p});b.textContent='✓';if(r.installed.length>1)toast('Inkl. Abhängigkeiten: '+r.installed.join(', '))}catch(x){toast(x.message,1);b.disabled=false;b.textContent='+'}})}catch(x){$('#res').innerHTML='';toast(x.message,1)}};
