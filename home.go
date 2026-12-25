@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"compress/gzip"
 	"crypto/sha1"
@@ -94,11 +95,16 @@ func readNBT(path string) (m map[string]any, err error) {
 		return nil, err
 	}
 	defer f.Close()
-	zr, err := gzip.NewReader(f)
-	if err != nil {
-		return nil, err
+	br := bufio.NewReader(f)
+	var src io.Reader = br
+	if magic, _ := br.Peek(2); len(magic) == 2 && magic[0] == 0x1f && magic[1] == 0x8b {
+		zr, err := gzip.NewReader(br)
+		if err != nil {
+			return nil, err
+		}
+		src = zr
 	}
-	b, err := io.ReadAll(io.LimitReader(zr, 8<<20))
+	b, err := io.ReadAll(io.LimitReader(src, 8<<20))
 	if err != nil {
 		return nil, err
 	}

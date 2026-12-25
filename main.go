@@ -181,6 +181,7 @@ func main() {
 	registerAPI(mux)
 	registerPanorama(mux)
 	registerHome(mux)
+	registerServers(mux)
 	prepareStartPanoramas()
 	go func() {
 		start := time.Now()
