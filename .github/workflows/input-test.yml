@@ -1,0 +1,25 @@
+name: Eingabe-Test
+on:
+  push:
+    branches: ['v0.2.9-dev']
+  workflow_dispatch:
+jobs:
+  input:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Build
+        shell: pwsh
+        run: go build -ldflags "-s -w -H windowsgui" -o MY-Client.exe .
+      - name: Tastatur im echten Fenster
+        shell: pwsh
+        run: ./tests/input-test.ps1 -Exe "$PWD\MY-Client.exe"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: input-screenshot
+          path: input-screenshot.png
+          if-no-files-found: ignore
