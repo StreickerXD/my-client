@@ -32,7 +32,7 @@ var presets = []Preset{
 
 var recommended = map[string][]string{
 	"fabric-base":     {"fabric-api", "sodium", "lithium", "ferrite-core", "immediatelyfast", "entityculling", "modernfix", "modmenu", "sodium-extra", "reeses-sodium-options", "appleskin", "mouse-tweaks", "zoomify", "xaeros-minimap", "xaeros-world-map", "no-chat-reports"},
-	"fabric-survival": {"inventory-profiles-next", "litematica", "malilib", "tweakeroo", "jade", "shulkerboxtooltip"},
+	"fabric-survival": {"inventory-profiles-next", "litematica", "malilib", "tweakeroo", "jade", "shulkerboxtooltip", "lambdynamiclights", "afkz-motion-blur"},
 	"forge-pvp":       {"entityculling", "foamfix", "fps-reducer"},
 }
 
