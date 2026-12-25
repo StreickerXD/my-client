@@ -64,6 +64,15 @@ begin
     if RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', v) then Result := (v <> '') and (v <> '0.0.0.0');
 end;
 
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var rc: Integer;
+begin
+  // Läuft MY Client noch, wird er beendet, damit die exe ersetzt werden kann (Daten bleiben unberührt).
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM MY-Client.exe', '', SW_HIDE, ewWaitUntilTerminated, rc);
+  Sleep(800);
+  Result := '';
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var rc: Integer;
 begin

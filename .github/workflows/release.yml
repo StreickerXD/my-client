@@ -17,6 +17,7 @@ jobs:
       - name: Build
         run: |
           GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -H windowsgui" -o MY-Client.exe .
+          GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -H windowsgui -X main.appVersion=99.0.0" -o MY-Client-99.exe .
           sha256sum MY-Client.exe | awk '{print $1"  MY-Client.exe"}' > MY-Client.exe.sha256
       - uses: actions/upload-artifact@v4
         with:
@@ -24,6 +25,7 @@ jobs:
           path: |
             MY-Client.exe
             MY-Client.exe.sha256
+            MY-Client-99.exe
 
   installer:
     needs: build
@@ -55,33 +57,88 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: setup
-      - name: Setup still installieren, starten, Screenshot, deinstallieren
+      - uses: actions/download-artifact@v4
+        with:
+          name: exe
+      - name: Neuinstallation, Upgrade über 0.2.7, Update-Knopf, Deinstallation
         shell: pwsh
         run: |
-          $dir = "$env:RUNNER_TEMP\MYClientTest"
+          $ErrorActionPreference = 'Stop'
+          function Ver($port=47831) { (Invoke-RestMethod "http://127.0.0.1:$port/api/version").Version }
+          $sha = { param($f) (Get-FileHash $f -Algorithm SHA256).Hash.ToLower() }
+          $root = "$env:RUNNER_TEMP\Mein Ordner"
+          $dir = "$root\MY Client"
+          New-Item -ItemType Directory "$dir\hintergruende" -Force | Out-Null
+          "testbild" | Set-Content "$dir\hintergruende\eigenes.jpg"
+          # --- vorhandene Installation 0.2.7 (Ordner mit Leerzeichen), App läuft ---
+          Invoke-WebRequest "https://github.com/StreickerXD/my-client/releases/download/v0.2.7/MY-Client.exe" -OutFile "$dir\MY-Client.exe"
+          $old = Start-Process "$dir\MY-Client.exe" -PassThru
+          Start-Sleep -Seconds 15
+          Write-Host "Alte Version läuft: $(Ver)"
+          if ((Ver) -ne '0.2.7') { throw "0.2.7 nicht gestartet" }
+          # --- Setup bei laufender App ---
           $p = Start-Process .\MY-Client-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$dir" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Setup Exitcode $($p.ExitCode)" }
-          if (-not (Test-Path "$dir\MY-Client.exe")) { throw "exe nicht installiert" }
+          if ((& $sha "$dir\MY-Client.exe") -ne (& $sha ".\MY-Client.exe")) { throw "exe wurde nicht durch 0.2.8 ersetzt" }
+          if (-not (Test-Path "$dir\hintergruende\eigenes.jpg")) { throw "Bild im Ordner hintergruende fehlt" }
+          # zweiter Durchlauf: keine doppelten Einträge
+          $p = Start-Process .\MY-Client-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$dir" -Wait -PassThru
+          $sm = @(Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter "MY Client*")
+          $un = @(Get-ChildItem "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall" | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -eq 'MY Client' })
+          Write-Host "Startmenü-Einträge: $($sm.Count), Uninstall-Einträge: $($un.Count)"
+          if ($sm.Count -ne 1 -or $un.Count -ne 1) { throw "Einträge doppelt oder fehlend" }
+          # --- App starten (natives Fenster) ---
           $app = Start-Process "$dir\MY-Client.exe" -PassThru
           Start-Sleep -Seconds 20
           $app.Refresh()
-          if ($app.HasExited) { throw "App beendet sich sofort" }
-          Write-Host "Fenstertitel: '$($app.MainWindowTitle)' Handle: $($app.MainWindowHandle)"
-          $v = Invoke-RestMethod http://127.0.0.1:47831/api/version
-          Write-Host "Version: $($v.Version)"
+          Write-Host "Fenstertitel: '$($app.MainWindowTitle)' Handle: $($app.MainWindowHandle) Version: $(Ver)"
+          if ($app.HasExited -or (Ver) -ne '0.2.8') { throw "0.2.8 läuft nicht" }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
           $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $bmp.Save("$PWD\screenshot.png")
-          $edge = Get-Process msedge -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -ne '' }
-          Write-Host "Edge-Fenster sichtbar: $([bool]$edge)"
-          Stop-Process -Id $app.Id -Force
-          Start-Sleep -Seconds 2
-          $u = Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES" -Wait -PassThru
+          # --- Update per Knopf: Fake-Release-Server liefert eine 99.0.0 ---
+          Stop-Process -Id $app.Id -Force; Start-Sleep -Seconds 2
+          New-Item -ItemType Directory fake -Force | Out-Null
+          Copy-Item .\MY-Client-99.exe fake\MY-Client.exe
+          (& $sha "fake\MY-Client.exe") + "  MY-Client.exe" | Set-Content fake\MY-Client.exe.sha256 -Encoding ascii
+          @'
+          import http.server, json, os
+          os.chdir("fake")
+          class H(http.server.SimpleHTTPRequestHandler):
+              def do_GET(self):
+                  if self.path.endswith("/releases/latest"):
+                      b = json.dumps({"tag_name": "v99.0.0", "body": "test", "assets": [
+                          {"name": "MY-Client.exe", "browser_download_url": "http://127.0.0.1:8099/MY-Client.exe"},
+                          {"name": "MY-Client.exe.sha256", "browser_download_url": "http://127.0.0.1:8099/MY-Client.exe.sha256"}]}).encode()
+                      self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(b)
+                  else:
+                      super().do_GET()
+          http.server.HTTPServer(("127.0.0.1", 8099), H).serve_forever()
+          '@ | Set-Content fake.py
+          $srv = Start-Process python -ArgumentList "fake.py" -PassThru -WindowStyle Hidden
           Start-Sleep -Seconds 3
-          if (Test-Path "$dir\MY-Client.exe") { throw "Deinstallation hat die exe nicht entfernt" }
-          if ($app.MainWindowHandle -eq 0 -and $app.MainWindowTitle -eq '') { Write-Warning "Kein natives Fenster erkannt (Fallback auf Edge?)" }
+          $env:HCC_UPDATE_API = "http://127.0.0.1:8099"; $env:HCC_UPDATE_REPO = "x/y"
+          $app = Start-Process "$dir\MY-Client.exe" -PassThru
+          Start-Sleep -Seconds 15
+          $chk = Invoke-RestMethod http://127.0.0.1:47831/api/update/check
+          Write-Host "Update verfügbar: $($chk.available) ($($chk.latest))"
+          Invoke-RestMethod -Method Post http://127.0.0.1:47831/api/update/apply -Body '{}' | Out-Null
+          Start-Sleep -Seconds 20
+          Write-Host "Version nach Update: $(Ver)"
+          if ((Ver) -ne '99.0.0') { throw "Update-Knopf hat nicht auf 99.0.0 aktualisiert" }
+          if ((& $sha "$dir\MY-Client.exe") -ne (& $sha ".\MY-Client-99.exe")) { throw "exe nach Update falsch" }
+          if (-not (Test-Path "$dir\hintergruende\eigenes.jpg")) { throw "Bild nach Update weg" }
+          # --- Deinstallation ---
+          Stop-Process -Name MY-Client -Force -ErrorAction SilentlyContinue; Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+          Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES" -Wait
+          Start-Sleep -Seconds 3
+          if (Test-Path "$dir\MY-Client.exe") { throw "exe nach Deinstallation noch da" }
+          if (Test-Path "$dir\MY-Client.exe.old") { throw ".old nach Deinstallation noch da" }
+          if (-not (Test-Path "$dir\hintergruende\eigenes.jpg")) { throw "Deinstallation hat Bilder gelöscht" }
+          Write-Host "ALLES OK"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

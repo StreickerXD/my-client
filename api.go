@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-const appVersion = "0.2.8"
+var appVersion = "0.2.8"
 const defaultUpdateRepo = "StreickerXD/my-client"
 
 func registerAPI(mux *http.ServeMux) {
@@ -229,7 +229,7 @@ func latestRelease() (*ghRelease, error) {
 		return nil, fmt.Errorf("noch keine Update-Quelle eingestellt")
 	}
 	var rel ghRelease
-	if err := getJSON("https://api.github.com/repos/"+repo+"/releases/latest", &rel); err != nil {
+	if err := getJSON(apiBase()+"/repos/"+repo+"/releases/latest", &rel); err != nil {
 		return nil, err
 	}
 	return &rel, nil
@@ -336,3 +336,11 @@ func openFolder(d string) {
 
 // Kosten FPS: werden beim Einrichten mitgeladen, aber ausgeschaltet (in "Meine Mods" einschaltbar).
 var optionalOff = map[string]bool{"lambdynamiclights": true, "afkz-motion-blur": true}
+
+// Nur für Tests im Workflow: eigene API-Adresse statt api.github.com.
+func apiBase() string {
+	if b := os.Getenv("HCC_UPDATE_API"); b != "" {
+		return strings.TrimRight(b, "/")
+	}
+	return "https://api.github.com"
+}
