@@ -18,7 +18,7 @@ public class Native {
 '@
 $env:HCC_TEST = "1"
 $app = Start-Process $Exe -PassThru
-Start-Sleep -Seconds 20
+Start-Sleep -Seconds $(if ($EdgeMode) { 50 } else { 20 })
 $app.Refresh()
 if ($EdgeMode) { $e = Get-Process msedge -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1; $app = $e }
 $hwnd = $app.MainWindowHandle
@@ -46,7 +46,7 @@ function Check($name, $keys, $expected) {
   Clear-Q
   [System.Windows.Forms.SendKeys]::SendWait($keys); Start-Sleep -Milliseconds 700
   $t = T
-  Report $name ($t.val_q -eq $expected) ("erwartet '$expected' bekommen '$($t.val_q)' | Fokus=$($t.hasFocus) aktiv=$($t.active)")
+  Report $name ($t.val_q -eq $expected) ("erwartet '$expected' bekommen '$($t.val_q)' | Fokus=$($t.hasFocus) aktiv=$($t.active) keydown='$($t.ks)' keypress=$($t.kp) beforeinput=$($t.bi)")
 }
 Focus-App
 $t = T; Write-Host "Zustand nach Start: Fokus=$($t.hasFocus) aktiv='$($t.active)' sichtbar=$($t.vis)"
