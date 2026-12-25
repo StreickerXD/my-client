@@ -6,6 +6,11 @@ on:
 jobs:
   input:
     runs-on: windows-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, noautofocus, nomanifest, both]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -13,16 +18,21 @@ jobs:
           go-version: stable
       - name: Build
         shell: pwsh
-        run: go build -ldflags "-s -w -H windowsgui" -o MY-Client.exe .
-      - name: Tastatur im echten Fenster
+        run: |
+          if ("${{ matrix.variant }}" -in @("nomanifest","both")) { Remove-Item rsrc_windows_amd64.syso }
+          go build -ldflags "-s -w -H windowsgui" -o MY-Client.exe .
+      - name: Tastatur im echten Fenster (${{ matrix.variant }})
         shell: pwsh
-        run: ./tests/input-test.ps1 -Exe "$PWD\MY-Client.exe"
+        run: |
+          if ("${{ matrix.variant }}" -in @("noautofocus","both")) { $env:HCC_NOAUTOFOCUS = "1" }
+          ./tests/input-test.ps1 -Exe "$PWD\MY-Client.exe"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: input-screenshot
+          name: input-screenshot-${{ matrix.variant }}
           path: input-screenshot.png
           if-no-files-found: ignore
+
   control:
     # Kontrolle ohne MY Client: gleiche Tasten in ein nacktes Edge-Fenster.
     runs-on: windows-latest

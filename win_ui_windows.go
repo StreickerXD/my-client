@@ -81,7 +81,7 @@ func runNativeWindow(url string) bool {
 	runtime.LockOSThread()
 	st := loadWinState()
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
-		AutoFocus: true,
+		AutoFocus: os.Getenv("HCC_NOAUTOFOCUS") == "",
 		DataPath:  filepath.Join(dataDir, "webview2"),
 		WindowOptions: webview2.WindowOptions{
 			Title: appName, Width: uint(st.W), Height: uint(st.H), IconId: 1, Center: !st.Has,
