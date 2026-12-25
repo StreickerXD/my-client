@@ -1,0 +1,24 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Build
+        run: |
+          GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -H windowsgui" -o MY-Client.exe .
+          sha256sum MY-Client.exe | awk '{print $1"  MY-Client.exe"}' > MY-Client.exe.sha256
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            MY-Client.exe
+            MY-Client.exe.sha256
