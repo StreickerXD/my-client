@@ -125,9 +125,7 @@ func registerAPI(mux *http.ServeMux) {
 		b := body[struct{ V string }](r)
 		d := filepath.Join(instDir(b.V), "mods")
 		os.MkdirAll(d, 0o755)
-		if runtime.GOOS == "windows" {
-			exec.Command("explorer.exe", d).Start()
-		}
+		openFolder(d)
 		return d, nil
 	}))
 	mux.HandleFunc("/api/install", handle(func(r *http.Request) (any, error) {
@@ -319,4 +317,10 @@ func ensureOwnMod(p *Preset) {
 		return
 	}
 	os.WriteFile(f, hcClientJar, 0o644)
+}
+
+func openFolder(d string) {
+	if runtime.GOOS == "windows" {
+		exec.Command("explorer.exe", d).Start()
+	}
 }

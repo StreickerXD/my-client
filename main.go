@@ -1,7 +1,7 @@
 package main
 
 import (
-	"embed"
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -23,8 +23,6 @@ var fontTTF []byte
 
 //go:embed assets/hcclient.jar
 var hcClientJar []byte
-
-var _ embed.FS
 
 // Name an EINER Stelle ändern (Anzeigename, Logo-Kürzel, Profilname, Release-Datei, Update-Quelle).
 const (
@@ -151,6 +149,11 @@ func main() {
 		}
 		w.Write([]byte(strings.NewReplacer("{{NAME}}", appName, "{{MARK}}", appMark).Replace(string(page))))
 	})
+	mux.HandleFunc("/bg/", func(w http.ResponseWriter, r *http.Request) {
+		name := filepath.Base(r.URL.Path)
+		w.Header().Set("Cache-Control", "max-age=3600")
+		http.ServeFile(w, r, filepath.Join(dataDir, "backgrounds", name))
+	})
 	mux.HandleFunc("/font.ttf", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "font/ttf")
 		w.Header().Set("Cache-Control", "max-age=86400")
@@ -170,6 +173,8 @@ func main() {
 		go func() { time.Sleep(200 * time.Millisecond); os.Exit(0) }()
 	})
 	registerAPI(mux)
+	registerPanorama(mux)
+	prepareStartPanoramas()
 	go func() {
 		start := time.Now()
 		for range time.Tick(2 * time.Second) {
