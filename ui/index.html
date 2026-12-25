@@ -158,11 +158,12 @@ h2{font-size:26px;font-weight:600;letter-spacing:0}.hero h1{font-size:40px;font-
 <script>
 const $=s=>document.querySelector(s);
 let S=null,cur=null,tab=location.hash.slice(1)||'home',upd=null;
-const api=async(p,body)=>{const r=await fetch('/api/'+p,body?{method:'POST',body:JSON.stringify(body)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||'Fehler');return j};
+let lost=false,closing=false;function lostUI(){if(lost)return;lost=true;const d=document.createElement('div');d.id='lost';d.style.cssText='position:fixed;inset:0;z-index:99;background:#080c18ee;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px';const t=closing?['MY Client wurde beendet','Wie in den Einstellungen gewählt („Nach dem Start schließen“), damit der Minecraft Launcher mehr RAM hat. Du kannst dieses Fenster schließen.']:['Verbindung verloren','Der Hintergrund-Dienst von MY Client läuft nicht mehr. Schließ dieses Fenster und starte MY Client neu. Deine Mods, Profile und Welten sind nicht betroffen. Ein Protokoll liegt in %APPDATA%\\HC-Client\\client.log.'];d.innerHTML='<div class="c2" style="background:#141c36;padding:28px 34px;max-width:440px;border:1px solid #F2B544"><h2 style="margin:0 0 10px">'+t[0]+'</h2><div class="note" style="font-size:14px;margin-bottom:16px">'+t[1]+'</div><button class="btn pri c2" id="relo">Erneut verbinden</button></div>';document.body.appendChild(d);$('#relo').onclick=async()=>{try{await fetch('/api/ping');location.reload()}catch(e){$('#relo').textContent='Immer noch getrennt – bitte neu starten'}}}
+const api=async(p,body)=>{let r;try{r=await fetch('/api/'+p,body?{method:'POST',body:JSON.stringify(body)}:{})}catch(e){lostUI();throw new Error('Verbindung zur App verloren')}const j=await r.json();if(!r.ok)throw new Error(j.error||'Fehler');return j};
 const toast=(m,err)=>{[...$('#toast').children].forEach(c=>{if(c.textContent==m)c.remove()});const d=document.createElement('div');d.textContent=m;d.className='c2'+(err?' err':'');$('#toast').append(d);setTimeout(()=>d.remove(),err?9000:4500)};
 const nm=s=>esc(s).replace(/[0-9][0-9.]*/g,m=>`<span class="num">${m}</span>`);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-setInterval(()=>fetch('/api/ping').catch(()=>{}),3000);fetch('/api/ping');
+let miss=0;setInterval(()=>fetch('/api/ping').then(()=>{miss=0}).catch(()=>{if(++miss>=3)lostUI()}),3000);fetch('/api/ping');
 /* 8x8 Pixel-Icons */
 const IC={
  cube:['..####..','.#....#.','#.####.#','#.#..#.#','#.####.#','#......#','.#....#.','..####..'],
@@ -309,7 +310,7 @@ function findPane(){
     fixImgs($('#res'));$('#res').querySelectorAll('[data-p]').forEach(b=>b.onclick=async()=>{b.disabled=true;b.innerHTML='<span class="spin"></span>';try{const r=await api('mods/add',{v:cur,project:b.dataset.p});b.textContent='✓';if(r.installed.length>1)toast('Inkl. Abhängigkeiten: '+r.installed.join(', '))}catch(x){toast(x.message,1);b.disabled=false;b.textContent='+'}})}catch(x){$('#res').innerHTML='';toast(x.message,1)}};
   $('#go').onclick=run;$('#q').onkeydown=e=>e.key=='Enter'&&run();run()}
 $('#play').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.innerHTML='<span class="spin"></span>Einrichten…';
-  try{const r=await api('play',{v:cur});toast('Profil „'+r.profile+'“ ist gesetzt. Im Minecraft Launcher auf SPIELEN klicken.')}catch(x){toast(x.message,1)}
+  try{const r=await api('play',{v:cur});closing=!!(S.settings&&S.settings.closeOnPlay);toast('Profil „'+r.profile+'“ ist gesetzt. Im Minecraft Launcher auf SPIELEN klicken.')}catch(x){toast(x.message,1)}
   b.disabled=false;b.textContent='SPIELEN';load()};
 function settings(){const s=S.settings;
   $('#pane').innerHTML=`<div class="set"><h2>Einstellungen</h2>

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -169,7 +170,7 @@ func registerAPI(mux *http.ServeMux) {
 			return nil, err
 		}
 		if s.CloseOnPlay {
-			go func() { time.Sleep(4 * time.Second); os.Exit(0) }()
+			go func() { time.Sleep(4 * time.Second); log.Printf("Ende: Nach dem Start schließen"); os.Exit(0) }()
 		}
 		return map[string]any{"profile": profPrefix + " · " + p.Label}, nil
 	}))

@@ -4,12 +4,14 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
@@ -105,8 +107,30 @@ func openWindow(url string) {
 	exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
 }
 
+func initLog() {
+	p := filepath.Join(dataDir, "client.log")
+	if st, err := os.Stat(p); err == nil && st.Size() > 512<<10 {
+		os.Rename(p, p+".old")
+	}
+	f, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return
+	}
+	log.SetOutput(f)
+	log.SetFlags(log.LstdFlags)
+	debug.SetCrashOutput(f, debug.CrashOptions{}) // harte Abstürze (fatal error) landen auch hier
+	log.Printf("--- Start %s %s (%s) ---", appName, appVersion, runtime.GOOS)
+}
+
 func main() {
 	initDirs()
+	initLog()
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("ABSTURZ: %v\n%s", r, debug.Stack())
+			os.Exit(2)
+		}
+	}()
 	base := "http://127.0.0.1:" + port
 	ln, err := net.Listen("tcp", "127.0.0.1:"+port)
 	if err != nil { // Port belegt: läuft schon eine Instanz?
@@ -193,6 +217,7 @@ func main() {
 	})
 	mux.HandleFunc("/api/quit", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("bye"))
+		log.Printf("Ende: /api/quit (neuere Version übernimmt)")
 		go func() { time.Sleep(200 * time.Millisecond); os.Exit(0) }()
 	})
 	registerAPI(mux)
@@ -209,7 +234,8 @@ func main() {
 			pingMu.Lock()
 			p, lp := pinged, lastPing
 			pingMu.Unlock()
-			if (!p && time.Since(start) > 60*time.Second) || (p && time.Since(lp) > 15*time.Second) {
+			if (!p && time.Since(start) > 60*time.Second) || (p && time.Since(lp) > 5*time.Minute) {
+				log.Printf("Ende: kein Lebenszeichen vom Fenster mehr (Edge-Fallback)")
 				os.Exit(0)
 			}
 		}
@@ -223,8 +249,10 @@ func main() {
 	if runtime.GOOS == "windows" {
 		nativeMode = true
 		if runNativeWindow(url) { // eigenes Fenster; Ende = App beenden
+			log.Printf("Ende: Fenster geschlossen")
 			return
 		}
+		log.Printf("WebView2 nicht verfügbar, nutze Edge-/Chrome-Fenster")
 		nativeMode = false // WebView2 fehlt: Fallback auf Edge-/Chrome-App-Fenster
 	}
 	openWindow(url)
