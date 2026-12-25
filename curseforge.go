@@ -27,7 +27,42 @@ func cfRoots(extra string) []string {
 	if h, err := os.UserHomeDir(); err == nil {
 		r = append(r, filepath.Join(h, "curseforge", "minecraft", "Instances"))
 	}
-	return r
+	return append(r, findCurseForgeDirs()...)
+}
+
+// sucht auf allen Laufwerken (max. Tiefe 4) nach ...\curseforge\minecraft\Instances
+func findCurseForgeDirs() []string {
+	found := []string{}
+	skip := map[string]bool{"windows": true, "$recycle.bin": true, "system volume information": true, "programdata": true, "windowsapps": true, "program files": true, "program files (x86)": true, "node_modules": true, ".git": true}
+	for l := 'C'; l <= 'Z'; l++ {
+		root := string(l) + `:\`
+		if _, err := os.Stat(root); err != nil {
+			continue
+		}
+		var walk func(dir string, depth int)
+		walk = func(dir string, depth int) {
+			ents, err := os.ReadDir(dir)
+			if err != nil {
+				return
+			}
+			for _, e := range ents {
+				if !e.IsDir() {
+					continue
+				}
+				n := strings.ToLower(e.Name())
+				p := filepath.Join(dir, e.Name())
+				if n == "instances" && strings.EqualFold(filepath.Base(dir), "minecraft") && strings.EqualFold(filepath.Base(filepath.Dir(dir)), "curseforge") {
+					found = append(found, p)
+					continue
+				}
+				if depth < 4 && !skip[n] {
+					walk(p, depth+1)
+				}
+			}
+		}
+		walk(root, 0)
+	}
+	return found
 }
 
 func countFiles(dir, suffix string) int {
@@ -43,7 +78,12 @@ func countFiles(dir, suffix string) int {
 
 func scanCurseForge(extra string) []CFInstance {
 	out := []CFInstance{}
+	seen := map[string]bool{}
 	for _, root := range cfRoots(extra) {
+		if seen[strings.ToLower(root)] {
+			continue
+		}
+		seen[strings.ToLower(root)] = true
 		ents, _ := os.ReadDir(root)
 		for _, e := range ents {
 			dir := filepath.Join(root, e.Name())

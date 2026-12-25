@@ -104,12 +104,35 @@ func openWindow(url string) {
 
 func main() {
 	initDirs()
-	url := "http://127.0.0.1:" + port
+	base := "http://127.0.0.1:" + port
 	ln, err := net.Listen("tcp", "127.0.0.1:"+port)
-	if err != nil { // läuft schon: nur Fenster öffnen
-		openWindow(url)
-		return
+	if err != nil { // Port belegt: läuft schon eine Instanz?
+		var v struct{ Version string }
+		c := &http.Client{Timeout: 2 * time.Second}
+		if r, e := c.Get(base + "/api/version"); e == nil {
+			json.NewDecoder(r.Body).Decode(&v)
+			r.Body.Close()
+		}
+		if v.Version == appVersion {
+			openWindow(base)
+			return
+		}
+		// alte Version läuft noch: beenden lassen und übernehmen
+		if r, e := c.Post(base+"/api/quit", "text/plain", nil); e == nil {
+			r.Body.Close()
+		}
+		for i := 0; i < 15 && ln == nil; i++ {
+			time.Sleep(300 * time.Millisecond)
+			ln, _ = net.Listen("tcp", "127.0.0.1:"+port)
+		}
+		if ln == nil { // alte Version kann nicht beendet werden: freien Port nehmen
+			ln, err = net.Listen("tcp", "127.0.0.1:0")
+			if err != nil {
+				return
+			}
+		}
 	}
+	url := "http://127.0.0.1:" + fmt.Sprint(ln.Addr().(*net.TCPAddr).Port)
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
@@ -124,6 +147,13 @@ func main() {
 		lastPing, pinged = time.Now(), true
 		pingMu.Unlock()
 		w.Write([]byte("ok"))
+	})
+	mux.HandleFunc("/api/version", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, map[string]string{"Version": appVersion}, 200)
+	})
+	mux.HandleFunc("/api/quit", func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte("bye"))
+		go func() { time.Sleep(200 * time.Millisecond); os.Exit(0) }()
 	})
 	registerAPI(mux)
 	go func() {
