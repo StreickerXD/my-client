@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-var appVersion = "0.2.8"
+var appVersion = "0.2.9"
 
 const defaultUpdateRepo = "StreickerXD/my-client"
 
@@ -279,7 +279,8 @@ func applyUpdate(r *http.Request) (any, error) {
 	self, _ := os.Executable()
 	tmp := self + ".new"
 	if err := download(exeURL, tmp, ""); err != nil {
-		return nil, err
+		log.Printf("Update: Download fehlgeschlagen: %v", err)
+		return nil, fmt.Errorf("Download des Updates fehlgeschlagen: %v", err)
 	}
 	f, _ := os.Open(tmp)
 	h := sha256.New()
@@ -291,13 +292,24 @@ func applyUpdate(r *http.Request) (any, error) {
 	}
 	old := self + ".old"
 	os.Remove(old)
-	if err := os.Rename(self, old); err != nil {
-		return nil, err
+	var rerr error
+	for i := 0; i < 10; i++ { // Virenscanner/Explorer halten die Datei manchmal kurz fest
+		if rerr = os.Rename(self, old); rerr == nil {
+			break
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	if rerr != nil {
+		log.Printf("Update: exe nicht umbenennbar: %v", rerr)
+		os.Remove(tmp)
+		return nil, fmt.Errorf("MY-Client.exe ist gesperrt (%v). Schließ andere MY-Client-Fenster oder warte kurz, sonst lade das Setup von github.com/%s/releases/latest", rerr, defaultUpdateRepo)
 	}
 	if err := os.Rename(tmp, self); err != nil {
 		os.Rename(old, self)
-		return nil, err
+		log.Printf("Update: Austausch fehlgeschlagen: %v", err)
+		return nil, fmt.Errorf("Austausch der exe fehlgeschlagen: %v", err)
 	}
+	log.Printf("Update: %s -> %s eingespielt, starte neu", appVersion, rel.Tag)
 	exec.Command(self).Start()
 	go func() { time.Sleep(1500 * time.Millisecond); os.Exit(0) }()
 	return "restarting", nil

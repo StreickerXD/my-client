@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log"
 	"bytes"
 	"crypto/sha1"
 	"crypto/sha512"
@@ -27,7 +28,11 @@ func getJSON(u string, out any) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return fmt.Errorf("%s -> HTTP %d", u, resp.StatusCode)
+		log.Printf("HTTP %d für %s", resp.StatusCode, u)
+		if resp.StatusCode == 403 || resp.StatusCode == 429 {
+			return fmt.Errorf("Der Server hat die Anfrage abgelehnt (HTTP %d). Bei GitHub ist das meist das Abfragelimit: in etwa einer Stunde nochmal versuchen", resp.StatusCode)
+		}
+		return fmt.Errorf("Server antwortet mit Fehler (HTTP %d)", resp.StatusCode)
 	}
 	return json.NewDecoder(resp.Body).Decode(out)
 }
