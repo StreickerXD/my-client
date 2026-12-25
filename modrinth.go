@@ -243,7 +243,7 @@ func listMods(id string) []ModEntry {
 			me.Title, me.Version, me.Slug, me.Icon = m.Title, m.Version, m.Slug, m.Icon
 		}
 		if base == "hcclient.jar" {
-			me.Title, me.Version = appName+" (Hauptmenü, Hardcore-HUD)", "0.1.0"
+			me.Title, me.Version = appName+" Mod", ""
 		}
 		out = append(out, me)
 	}
