@@ -1,7 +1,7 @@
 name: Eingabe-Test
 on:
   push:
-    branches: ['v0.2.9-dev']
+    branches: ['main', 'v0.2.*-dev']
   workflow_dispatch:
 jobs:
   input:
@@ -32,13 +32,3 @@ jobs:
           name: input-screenshot-${{ matrix.variant }}
           path: input-screenshot.png
           if-no-files-found: ignore
-
-  control:
-    # Kontrolle ohne MY Client: gleiche Tasten in ein nacktes Edge-Fenster.
-    runs-on: windows-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - name: Kontrolle
-        shell: pwsh
-        run: ./tests/control.ps1
