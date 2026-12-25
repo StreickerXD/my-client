@@ -78,7 +78,7 @@ input[type=range]{width:100%;accent-color:var(--ac2)}
 const $=s=>document.querySelector(s);
 let S=null,cur=null,tab='mods',view='v';
 const api=async(p,body)=>{const r=await fetch('/api/'+p,body?{method:'POST',body:JSON.stringify(body)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||'Fehler');return j};
-const toast=(m,err)=>{const d=document.createElement('div');d.textContent=m;if(err)d.className='err';$('#toast').append(d);setTimeout(()=>d.remove(),err?9000:4500)};
+const toast=(m,err)=>{[...$('#toast').children].forEach(c=>{if(c.textContent==m)c.remove()});const d=document.createElement('div');d.textContent=m;if(err)d.className='err';$('#toast').append(d);setTimeout(()=>d.remove(),err?9000:4500)};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 setInterval(()=>fetch('/api/ping').catch(()=>{}),3000);fetch('/api/ping');
 
