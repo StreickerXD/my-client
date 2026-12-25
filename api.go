@@ -1,0 +1,280 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const appVersion = "0.2.1"
+const defaultUpdateRepo = "StreickerXD/my-client"
+
+func registerAPI(mux *http.ServeMux) {
+	mux.HandleFunc("/api/state", handle(func(r *http.Request) (any, error) {
+		s := loadSettings()
+		type V struct {
+			Preset
+			Installed bool `json:"installed"`
+			Mods      int  `json:"mods"`
+		}
+		vs := []V{}
+		for _, p := range presets {
+			n := 0
+			for _, m := range listMods(p.ID) {
+				if m.Enabled {
+					n++
+				}
+			}
+			vs = append(vs, V{p, findInstalledVersionID(&p) != "", n})
+		}
+		_, err := os.Stat(filepath.Join(mcDir, "launcher_profiles.json"))
+		return map[string]any{"settings": s, "versions": vs, "appVersion": appVersion,
+			"launcherProfiles": err == nil, "os": runtime.GOOS}, nil
+	}))
+	mux.HandleFunc("/api/settings", handle(func(r *http.Request) (any, error) {
+		s := body[Settings](r)
+		if s.Theme != "wine" && s.Theme != "green" {
+			s.Theme = "wine"
+		}
+		if s.RamMB > 32768 {
+			s.RamMB = 32768
+		}
+		return s, saveSettings(s)
+	}))
+	mux.HandleFunc("/api/mods", handle(func(r *http.Request) (any, error) {
+		return listMods(r.URL.Query().Get("v")), nil
+	}))
+	mux.HandleFunc("/api/search", handle(func(r *http.Request) (any, error) {
+		p, err := findPreset(r.URL.Query().Get("v"))
+		if err != nil {
+			return nil, err
+		}
+		off, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+		return searchMods(p.MC, p.Loader, r.URL.Query().Get("q"), off)
+	}))
+	mux.HandleFunc("/api/mods/add", handle(func(r *http.Request) (any, error) {
+		b := body[struct{ V, Project string }](r)
+		p, err := findPreset(b.V)
+		if err != nil {
+			return nil, err
+		}
+		done, err := installMod(p.ID, p.MC, p.Loader, b.Project, map[string]bool{})
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"installed": done}, nil
+	}))
+	mux.HandleFunc("/api/mods/recommended", handle(func(r *http.Request) (any, error) {
+		b := body[struct{ V string }](r)
+		p, err := findPreset(b.V)
+		if err != nil {
+			return nil, err
+		}
+		seen := map[string]bool{}
+		ok, skipped := []string{}, []string{}
+		for _, slug := range recommendedFor(p) {
+			done, err := installMod(p.ID, p.MC, p.Loader, slug, seen)
+			if err != nil {
+				skipped = append(skipped, slug)
+				continue
+			}
+			ok = append(ok, done...)
+		}
+		if p.ID == "1.21.11" {
+			os.MkdirAll(filepath.Join(instDir(p.ID), "mods"), 0o755)
+			os.WriteFile(filepath.Join(instDir(p.ID), "mods", "hcclient.jar"), hcClientJar, 0o644)
+			ok = append(ok, appName+" (Mod)")
+		}
+		return map[string]any{"installed": ok, "skipped": skipped}, nil
+	}))
+	mux.HandleFunc("/api/mods/toggle", handle(func(r *http.Request) (any, error) {
+		b := body[struct{ V, File string }](r)
+		if strings.ContainsAny(b.File, `/\`) {
+			return nil, fmt.Errorf("ungültiger Name")
+		}
+		d := filepath.Join(instDir(b.V), "mods")
+		src := filepath.Join(d, b.File)
+		var dst string
+		if strings.HasSuffix(b.File, ".disabled") {
+			dst = strings.TrimSuffix(src, ".disabled")
+		} else {
+			dst = src + ".disabled"
+		}
+		return "ok", os.Rename(src, dst)
+	}))
+	mux.HandleFunc("/api/mods/remove", handle(func(r *http.Request) (any, error) {
+		b := body[struct{ V, File string }](r)
+		if strings.ContainsAny(b.File, `/\`) {
+			return nil, fmt.Errorf("ungültiger Name")
+		}
+		return "ok", os.Remove(filepath.Join(instDir(b.V), "mods", b.File))
+	}))
+	mux.HandleFunc("/api/mods/openfolder", handle(func(r *http.Request) (any, error) {
+		b := body[struct{ V string }](r)
+		d := filepath.Join(instDir(b.V), "mods")
+		os.MkdirAll(d, 0o755)
+		if runtime.GOOS == "windows" {
+			exec.Command("explorer.exe", d).Start()
+		}
+		return d, nil
+	}))
+	mux.HandleFunc("/api/install", handle(func(r *http.Request) (any, error) {
+		b := body[struct{ V string }](r)
+		p, err := findPreset(b.V)
+		if err != nil {
+			return nil, err
+		}
+		id, err := ensureInstalled(p)
+		return map[string]string{"versionId": id}, err
+	}))
+	mux.HandleFunc("/api/play", handle(func(r *http.Request) (any, error) {
+		b := body[struct{ V string }](r)
+		p, err := findPreset(b.V)
+		if err != nil {
+			return nil, err
+		}
+		if launcherRunning() {
+			return nil, fmt.Errorf("Der offizielle Minecraft Launcher läuft noch. Schließ ihn kurz, sonst überschreibt er das Profil. Dann nochmal Spielen")
+		}
+		s := loadSettings()
+		id, err := ensureInstalled(p)
+		if err != nil {
+			return nil, err
+		}
+		if err := writeProfile(p, id, s); err != nil {
+			return nil, err
+		}
+		writeDefaultOptions(p, s)
+		if err := launchOfficial(); err != nil {
+			return nil, err
+		}
+		if s.CloseOnPlay {
+			go func() { time.Sleep(4 * time.Second); os.Exit(0) }()
+		}
+		return map[string]any{"profile": profPrefix + " · " + p.Label}, nil
+	}))
+	mux.HandleFunc("/api/update/check", handle(checkUpdate))
+	mux.HandleFunc("/api/update/apply", handle(applyUpdate))
+}
+
+// ---------- Updater ----------
+// Nutzerdaten liegen in %APPDATA%\HC-Client (nicht neben der .exe). Ein Update tauscht nur die .exe.
+
+type ghRelease struct {
+	Tag    string `json:"tag_name"`
+	Body   string `json:"body"`
+	Assets []struct {
+		Name string `json:"name"`
+		URL  string `json:"browser_download_url"`
+	} `json:"assets"`
+}
+
+func newer(a, b string) bool { // a neuer als b?
+	pa, pb := strings.Split(strings.TrimPrefix(a, "v"), "."), strings.Split(strings.TrimPrefix(b, "v"), ".")
+	for i := 0; i < 3; i++ {
+		var x, y int
+		if i < len(pa) {
+			x, _ = strconv.Atoi(pa[i])
+		}
+		if i < len(pb) {
+			y, _ = strconv.Atoi(pb[i])
+		}
+		if x != y {
+			return x > y
+		}
+	}
+	return false
+}
+
+func latestRelease() (*ghRelease, error) {
+	repo := loadSettings().UpdateRepo
+	if repo == "" {
+		repo = os.Getenv("HCC_UPDATE_REPO")
+	}
+	if repo == "" {
+		repo = defaultUpdateRepo
+	}
+	if repo == "" {
+		return nil, fmt.Errorf("noch keine Update-Quelle eingestellt")
+	}
+	var rel ghRelease
+	if err := getJSON("https://api.github.com/repos/"+repo+"/releases/latest", &rel); err != nil {
+		return nil, err
+	}
+	return &rel, nil
+}
+
+func checkUpdate(r *http.Request) (any, error) {
+	rel, err := latestRelease()
+	if err != nil {
+		return map[string]any{"configured": false, "current": appVersion, "message": err.Error()}, nil
+	}
+	return map[string]any{"configured": true, "current": appVersion, "latest": rel.Tag,
+		"available": newer(rel.Tag, appVersion), "notes": rel.Body}, nil
+}
+
+func applyUpdate(r *http.Request) (any, error) {
+	if runtime.GOOS != "windows" {
+		return nil, fmt.Errorf("Auto-Update nur unter Windows")
+	}
+	rel, err := latestRelease()
+	if err != nil {
+		return nil, err
+	}
+	if !newer(rel.Tag, appVersion) {
+		return nil, fmt.Errorf("schon aktuell")
+	}
+	var exeURL, shaURL string
+	for _, a := range rel.Assets {
+		if a.Name == assetName {
+			exeURL = a.URL
+		}
+		if a.Name == assetName+".sha256" {
+			shaURL = a.URL
+		}
+	}
+	if exeURL == "" || shaURL == "" {
+		return nil, fmt.Errorf("Release hat keine " + assetName + " + .sha256")
+	}
+	resp, err := httpc.Get(shaURL)
+	if err != nil {
+		return nil, err
+	}
+	sb, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+	resp.Body.Close()
+	want := strings.ToLower(strings.Fields(string(sb) + " ")[0])
+	self, _ := os.Executable()
+	tmp := self + ".new"
+	if err := download(exeURL, tmp, ""); err != nil {
+		return nil, err
+	}
+	f, _ := os.Open(tmp)
+	h := sha256.New()
+	io.Copy(h, f)
+	f.Close()
+	if hex.EncodeToString(h.Sum(nil)) != want {
+		os.Remove(tmp)
+		return nil, fmt.Errorf("Prüfsumme des Updates stimmt nicht – abgebrochen")
+	}
+	old := self + ".old"
+	os.Remove(old)
+	if err := os.Rename(self, old); err != nil {
+		return nil, err
+	}
+	if err := os.Rename(tmp, self); err != nil {
+		os.Rename(old, self)
+		return nil, err
+	}
+	exec.Command(self).Start()
+	go func() { time.Sleep(1500 * time.Millisecond); os.Exit(0) }()
+	return "restarting", nil
+}
