@@ -60,7 +60,7 @@ input[type=range]{width:100%;accent-color:var(--ac2)}
 .note{color:var(--mut);font-size:12px;margin-top:6px}
 </style></head><body data-theme="wine">
 <aside>
-  <div class="brand"><div class="logo">{{MARK}}</div><div><b>{{NAME}}</b><small id="ver">v0.2.1</small></div></div>
+  <div class="brand"><div class="logo">{{MARK}}</div><div><b>{{NAME}}</b><small id="ver">v0.2.2</small></div></div>
   <div class="lbl">Versionen</div>
   <div id="vlist"></div>
   <button class="side-btn" id="goSet"><span>⚙ Einstellungen</span><span class="badge" id="upBadge" hidden>Update</span></button>
@@ -98,13 +98,22 @@ function render(){
   tab=='mods'?modsPane():findPane()}
 async function modsPane(){
   const p=$('#pane');p.innerHTML='<div class="empty">Lade…</div>';const list=await api('mods?v='+cur);
-  p.innerHTML=`<div class="bar"><button class="btn pri" id="rec">★ Empfohlene Mods installieren</button><button class="btn" id="fold">📁 Ordner öffnen</button><span class="note" style="margin:0 0 0 auto">${list.filter(m=>m.enabled).length} von ${list.length} aktiv</span></div>`+
+  p.innerHTML=`<div class="bar"><button class="btn pri" id="rec">★ Empfohlene Mods installieren</button><button class="btn" id="fold">📁 Ordner öffnen</button><button class="btn" id="cf">⬇ Von CurseForge übernehmen</button><span class="note" style="margin:0 0 0 auto">${list.filter(m=>m.enabled).length} von ${list.length} aktiv</span></div>`+
    (list.length?list.map(m=>`<div class="row ${m.enabled?'':'off'}"><div class="ph"></div><div class="grow"><div class="t">${esc(m.title)}</div><div class="d">${esc(m.version||m.file)} · ${m.sizeKB} KB</div></div><button class="sw ${m.enabled?'on':''}" data-f="${esc(m.file)}" title="an/aus"></button><button class="x" data-r="${esc(m.file)}" title="Entfernen">✕</button></div>`).join(''):'<div class="empty">Noch keine Mods. Nimm die empfohlenen oder such unter „Mods finden“.</div>');
   p.querySelectorAll('.sw').forEach(b=>b.onclick=async()=>{await api('mods/toggle',{v:cur,file:b.dataset.f});modsPane()});
   p.querySelectorAll('.x').forEach(b=>b.onclick=async()=>{await api('mods/remove',{v:cur,file:b.dataset.r});modsPane()});
   $('#fold').onclick=()=>api('mods/openfolder',{v:cur});
+  $('#cf').onclick=()=>cfPane();
   $('#rec').onclick=async e=>{e.target.disabled=true;e.target.innerHTML='<span class="spin"></span>Lade Mods…';
     try{const r=await api('mods/recommended',{v:cur});toast(r.installed.length+' Mods installiert'+(r.skipped.length?' · nicht verfügbar für diese Version: '+r.skipped.join(', '):''));}catch(x){toast(x.message,1)}modsPane();load()}}
+async function cfPane(path){
+  const p=$('#pane');p.innerHTML='<div class="empty">Suche CurseForge-Instanzen…</div>';
+  let l=[];try{l=await api('curseforge/scan'+(path?'?path='+encodeURIComponent(path):''))}catch(x){toast(x.message,1)}
+  p.innerHTML=`<div class="bar"><button class="btn" id="cfb">← Zurück</button><input type="text" id="cfp" placeholder="Anderer Instances-Ordner, z. B. X:\\Games\\curseforge\\minecraft\\Instances" value="${esc(path||'')}"><button class="btn" id="cfs">Suchen</button></div><div class="note" style="margin:0 0 12px">Es wird nur KOPIERT. Deine CurseForge-Instanzen, Mods und Welten bleiben unverändert.</div>`+
+  (l.length?l.map((i,n)=>`<div class="row"><div class="grow"><div class="t">${esc(i.name)}</div><div class="d">Minecraft ${esc(i.mc)} · ${esc(i.loader)} · ${i.mods} Mods · ${i.saves} Welten</div></div>${i.preset?`<label class="note"><input type="checkbox" data-m="${n}" checked> Mods</label><label class="note"><input type="checkbox" data-s="${n}"> Welten</label><button class="btn pri" data-i="${n}">Übernehmen in ${esc(i.preset)}</button>`:'<span class="note">Version/Loader nicht in '+'der Liste</span>'}</div>`).join(''):'<div class="empty">Keine Instanzen gefunden. Gib oben den Instances-Ordner an.</div>');
+  $('#cfb').onclick=()=>render();$('#cfs').onclick=()=>cfPane($('#cfp').value.trim());
+  p.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{const n=b.dataset.i,i=l[n];b.disabled=true;b.innerHTML='<span class="spin"></span>Kopiere…';
+    try{const r=await api('curseforge/import',{dir:i.dir,v:i.preset,mods:p.querySelector(`[data-m="${n}"]`).checked,saves:p.querySelector(`[data-s="${n}"]`).checked});b.textContent='✓ '+(r.mods||0)+' Mods, '+(r.files||0)+' Dateien kopiert';cur=i.preset;load()}catch(x){toast(x.message,1);b.disabled=false;b.textContent='Nochmal'}})}
 function findPane(){
   const p=$('#pane');p.innerHTML=`<div class="bar"><input type="text" id="q" placeholder="Mods für diese Version suchen (Modrinth)…"><button class="btn pri" id="go">Suchen</button></div><div id="res"></div>`;
   const run=async()=>{$('#res').innerHTML='<div class="empty">Suche…</div>';try{const r=await api('search?v='+cur+'&q='+encodeURIComponent($('#q').value));

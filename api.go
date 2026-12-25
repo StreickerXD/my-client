@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const appVersion = "0.2.1"
+const appVersion = "0.2.2"
 const defaultUpdateRepo = "StreickerXD/my-client"
 
 func registerAPI(mux *http.ServeMux) {
@@ -161,6 +161,16 @@ func registerAPI(mux *http.ServeMux) {
 			go func() { time.Sleep(4 * time.Second); os.Exit(0) }()
 		}
 		return map[string]any{"profile": profPrefix + " · " + p.Label}, nil
+	}))
+	mux.HandleFunc("/api/curseforge/scan", handle(func(r *http.Request) (any, error) {
+		return scanCurseForge(r.URL.Query().Get("path")), nil
+	}))
+	mux.HandleFunc("/api/curseforge/import", handle(func(r *http.Request) (any, error) {
+		b := body[struct {
+			Dir, V      string
+			Mods, Saves bool
+		}](r)
+		return importCurseForge(b.Dir, b.V, b.Mods, b.Saves)
 	}))
 	mux.HandleFunc("/api/update/check", handle(checkUpdate))
 	mux.HandleFunc("/api/update/apply", handle(applyUpdate))
