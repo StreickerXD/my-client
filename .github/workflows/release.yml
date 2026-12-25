@@ -77,9 +77,14 @@ jobs:
           Write-Host "Alte Version läuft: $(Ver)"
           if ((Ver) -ne '0.2.7') { throw "0.2.7 nicht gestartet" }
           # --- Setup bei laufender App ---
-          $p = Start-Process .\MY-Client-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$dir" -Wait -PassThru
+          $p = Start-Process .\MY-Client-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$dir","/LOG=$PWD\setup.log" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Setup Exitcode $($p.ExitCode)" }
-          if ((& $sha "$dir\MY-Client.exe") -ne (& $sha ".\MY-Client.exe")) { throw "exe wurde nicht durch 0.2.8 ersetzt" }
+          if ((& $sha "$dir\MY-Client.exe") -ne (& $sha ".\MY-Client.exe")) {
+            Get-Content setup.log -Tail 60 | Write-Host
+            Get-ChildItem $dir -Recurse | Format-Table FullName, Length | Out-String | Write-Host
+            Get-Process | Where-Object { $_.Name -like 'MY-Client*' } | Format-Table Id, Name | Out-String | Write-Host
+            throw "exe wurde nicht durch 0.2.8 ersetzt"
+          }
           if (-not (Test-Path "$dir\hintergruende\eigenes.jpg")) { throw "Bild im Ordner hintergruende fehlt" }
           # zweiter Durchlauf: keine doppelten Einträge
           $p = Start-Process .\MY-Client-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$dir" -Wait -PassThru
