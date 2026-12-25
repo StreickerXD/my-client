@@ -24,7 +24,7 @@ $t = Invoke-RestMethod http://127.0.0.1:8123/t
 Write-Host "KONTROLLE SendKeys: Wert='$($t.val_q)'"
 [KB]::Chord(0x11, 0x41); [KB]::Key(0x08); [KB]::Text("sodium bäume"); Start-Sleep -Seconds 1
 $t = Invoke-RestMethod http://127.0.0.1:8123/t
-Write-Host "KONTROLLE Edge pur (SendInput Unicode): Wert='$($t.val_q)' Fokus=$($t.hasFocus)"
+Write-Host "KONTROLLE Edge pur (SendInput Unicode): Wert='$($t.val_q)' Fokus=$($t.hasFocus) keydown='$($t.ks)' keypress=$($t.kp) beforeinput=$($t.bi)"
 Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force; Stop-Process -Id $srv.Id -Force
 if ($t.val_q -ne 'sodium bäume') { throw "Runner liefert keine Zeichen an nacktes Edge" }
 Write-Host "KONTROLLE OK"
