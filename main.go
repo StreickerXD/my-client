@@ -180,6 +180,7 @@ func main() {
 	})
 	registerAPI(mux)
 	registerPanorama(mux)
+	registerHome(mux)
 	prepareStartPanoramas()
 	go func() {
 		start := time.Now()

@@ -113,7 +113,7 @@ h2{font-size:26px;font-weight:600;letter-spacing:0}.hero h1{font-size:40px;font-
 /* ---- Hintergrund-Varianten ---- */
 #bg{position:absolute;inset:0;z-index:0;overflow:hidden}
 #bg svg{position:absolute;inset:0;width:100%;height:100%}
-#bg:after{content:"";position:absolute;inset:0;background:linear-gradient(#080c1828,#080c1828),linear-gradient(90deg,#080c18b8 0%,#080c1870 38%,#080c1822 75%),linear-gradient(0deg,#080c18b0 0%,#080c1800 26%),linear-gradient(180deg,#080c1888 0%,#080c1800 38%)}
+#bg:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(8,12,24,var(--fa,.16)),rgba(8,12,24,var(--fa,.16))),linear-gradient(90deg,#080c18b8 0%,#080c1870 38%,#080c1822 75%),linear-gradient(0deg,#080c18b0 0%,#080c1800 26%),linear-gradient(180deg,#080c1888 0%,#080c1800 38%)}
 #bg svg,#bg img{image-rendering:auto}
 .pv{position:absolute;inset:0;overflow:hidden;background:#0a0e1a}
 .strip{position:absolute;top:-6vh;left:0;height:112vh;display:flex;animation:pan 200s linear infinite;will-change:transform}
@@ -128,17 +128,28 @@ h2{font-size:26px;font-weight:600;letter-spacing:0}.hero h1{font-size:40px;font-
 .card{background:color-mix(in srgb,color-mix(in srgb,var(--cd) calc(100% - var(--v,0)*2.2%),#9fb0ff) 86%,transparent)}
 .card.sel{background:color-mix(in srgb,var(--cd2) 92%,transparent)}
 .tabs{background:#080c18cc}
-.hero{background:linear-gradient(90deg,#0b1022cc,#0b102233);border:1px solid #ffffff14;height:170px}
+.hero{background:linear-gradient(90deg,#0b1022cc,#0b102233);border:1px solid #ffffff14;height:132px}
 .hero svg.scene{display:none}
-.hero .txt{max-width:70%}
+.hero .txt{max-width:70%;padding:16px 26px}.hero h1{font-size:32px}
 .top{background:linear-gradient(180deg,#080c18cc,#080c1800)}
 .card{backdrop-filter:blur(7px) saturate(1.1)}.tabs{backdrop-filter:blur(7px)}
 .card{background:color-mix(in srgb,color-mix(in srgb,var(--cd) calc(100% - var(--v,0)*2.2%),#9fb0ff) 64%,transparent)}
 .hero{background:none;border-color:#ffffff10}.hero h1,.hero .note,.hero .lab{text-shadow:0 2px 10px #000c}
+.vbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.vb{background:color-mix(in srgb,var(--cd) 70%,transparent);border:1px solid transparent;padding:6px 12px;color:var(--tx);display:flex;gap:8px;align-items:center;font-size:13px;backdrop-filter:blur(7px)}
+.vb.sel{border-color:var(--ac);background:color-mix(in srgb,var(--cd) 92%,transparent)}.vb .d2{width:7px;height:7px;background:#5b6794}.vb .d2.on{background:#6ee07a}
+.sec{margin:16px 0 8px;display:flex;align-items:baseline;gap:10px}.sec h3{font-family:Pix,"Segoe UI",sans-serif;font-size:17px;font-weight:600}
+.wl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.wc{display:flex;gap:12px;align-items:center;padding:9px 12px;background:color-mix(in srgb,var(--cd) 66%,transparent);backdrop-filter:blur(7px);min-height:72px}
+.wc img,.wc .wi{width:56px;height:56px;flex:none;image-rendering:pixelated;background:#0b1022;object-fit:cover}
+.tag{font-size:11px;padding:1px 7px;background:#ffffff14;margin-left:6px}.tag.hc{background:#6a1b24;color:#ffb3b3}
+.shots{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.shots img{height:92px;flex:none;cursor:pointer;border:1px solid #ffffff18}.shots img:hover{border-color:var(--ac)}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{background:color-mix(in srgb,var(--cd) 66%,transparent);backdrop-filter:blur(7px);padding:8px 16px}.stat b{display:block;font-size:20px;font-family:"Segoe UI",sans-serif}
+.updb{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-top:10px;background:color-mix(in srgb,#2b5d34 55%,var(--cd));justify-content:space-between}
 </style></head><body data-theme="wine">
 <div class="wrap shadow"><div class="panel c3">
   <svg id="grass" preserveAspectRatio="none"></svg>
-  <div id="bg"></div><svg id="chain" viewBox="0 0 14 26" shape-rendering="crispEdges"></svg><div class="top"><div class="brand" style="padding-left:44px">{{NAME}} <small id="ver">v0.2.5</small></div>
+  <div id="bg"></div><svg id="chain" viewBox="0 0 14 26" shape-rendering="crispEdges"></svg><div class="top"><div class="brand" style="padding-left:44px">{{NAME}} <small id="ver">v0.2.6</small></div>
     <div class="tabs"><button class="tab" data-t="home">Übersicht</button><button class="tab" data-t="mods">Meine Mods</button><button class="tab" data-t="find">Mods finden</button><button class="tab" data-t="set">Einstellungen<i class="badge" id="upBadge" hidden></i></button></div></div>
   <div class="body" id="pane"></div>
   <div class="foot"><svg id="ground" preserveAspectRatio="none"></svg><div class="hint" id="hint"></div><button class="btn pri big c2" id="play">SPIELEN</button></div>
@@ -231,13 +242,18 @@ function bgB(){const W=320,H=200;let s='',seed=5;const r=()=>(seed=(seed*9301+49
 let BGS={ready:[],images:[]},BGF=null;
 function bgDark(){$('#bg').innerHTML='';}
 function pick(list){const last=localStorage.lastBg;let c=list.filter(x=>x!=last);if(!c.length)c=list;return c[Math.floor(Math.random()*c.length)]}
+function adapt(){const im=[...document.querySelectorAll('#bg img')].filter(i=>i.style.visibility!='hidden').slice(0,4);let s=0,n=0;const c=document.createElement('canvas');c.width=c.height=12;const x=c.getContext('2d',{willReadFrequently:true});
+ for(const i of im){try{x.drawImage(i,0,0,12,12);const d=x.getImageData(0,0,12,12).data;for(let j=0;j<d.length;j+=4){s+=(.2126*d[j]+.7152*d[j+1]+.0722*d[j+2])/255;n++}}catch(e){}}
+ if(n){const L=s/n;$('#bg').style.setProperty('--fa',Math.min(.58,Math.max(.04,(L-.12)*1.6)).toFixed(2))}}
 function showBg(k){const b=$('#bg');if(!k){bgDark();return}
+ setTimeout(()=>{const im=[...b.querySelectorAll('img')];let left=im.length;im.forEach(i=>{if(i.complete)--left;else i.addEventListener('load',()=>{if(--left<=0)adapt()})});if(left<=0)adapt()},50);
  if(k.startsWith('p:')){const v=k.slice(2),s=1100;b.innerHTML=`<div class="pv"><div class="strip" style="animation-delay:-${Math.floor(Math.random()*200)}s">`+[0,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3].map(i=>`<img src="/pano/${v}/${i}.png" onerror="this.style.visibility='hidden'">`).join('')+`</div></div>`}
+ else if(k.startsWith('s:')){const [vv,ff]=k.slice(2).split('/');b.innerHTML=`<img src="/api/shot?v=${encodeURIComponent(vv)}&f=${encodeURIComponent(ff)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`}
  else{b.innerHTML=`<img src="/bg/${encodeURIComponent(k.slice(2))}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`}}
 async function setBg(){try{BGS=await api('panorama/list')}catch(e){}
  const all=BGS.ready.map(v=>'p:'+v).concat(BGS.images.map(n=>'i:'+n));
  const mode=localStorage.bgMode||'auto';let k=null;
- if(mode!='auto'&&all.includes(mode))k=mode;else if(all.length)k=pick(all);
+ if(mode.startsWith('s:'))k=mode;else if(mode!='auto'&&all.includes(mode))k=mode;else if(all.length)k=pick(all);
  if(k){localStorage.lastBg=k}showBg(k);BGF=k;
  if(!BGS.ready.length&&BGS.pending.length)setTimeout(setBg,4000)}
 setBg();
@@ -250,12 +266,22 @@ function foot(){const v=S.versions.find(x=>x.id==cur);$('#hint').innerHTML=`Ausg
 function render(){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('sel',t.dataset.t==tab));foot();
   ({home,mods:modsPane,find:findPane,set:settings})[tab]()}
 function hero(){const v=S.versions.find(x=>x.id==cur);return `<div class="hero">${scene()}${[[58,30,0],[67,55,2],[80,38,4],[90,62,1]].map(f=>`<i class="ff" style="left:${f[0]}%;top:${f[1]}%;animation-delay:-${f[2]}s"></i>`).join('')}<div class="txt"><div class="lab">Ausgewählt</div><h1>Minecraft ${nm(v.label)}</h1><div class="note" style="font-size:14px">${esc(v.sub)}</div><div class="chips"><span class="chip">${v.mods} Mods aktiv</span><span class="chip">${v.installed?'eingerichtet':'wird beim ersten Start eingerichtet'}</span><span class="chip">Zuletzt gespielt: ${ago(v.lastPlayed)}</span></div></div></div>`}
+function dur(s){const h=Math.floor(s/3600);return h>=1?h+' Std '+Math.floor(s%3600/60)+' Min':Math.max(1,Math.floor(s/60))+' Min'}
+function wago(ms){return ago(new Date(ms).toISOString())}
 function home(){const p=$('#pane');
   p.innerHTML=(upd&&upd.available?`<div class="upbar c2"><span>Update ${esc(upd.latest)} ist da. Mods, Profile und Welten bleiben erhalten.</span><button class="btn pri c2" id="upgo">Jetzt aktualisieren</button></div>`:'')+
-  hero()+`<h2>Alle Versionen</h2><div class="sub">Jede Version hat eigene Mods und Welten.</div><div class="grid">`+
-  S.versions.map(v=>`<button class="card c2 ${v.id==cur?'sel':''}" data-id="${v.id}" style="--v:${(v.id.length*3)%5}"><span class="tile c2">${ico(v.mode=='pvp'?'sword':v.loader=='fabric'&&v.id=='1.21.11'?'grass':'nether')}</span><span class="grow"><div class="n vn">${v.label}</div><div class="s ${v.installed?'':'d'}">${v.installed?'eingerichtet':'noch nicht eingerichtet'}</div><div class="note">${esc(v.sub)} · ${v.mods} Mods</div></span></button>`).join('')+`</div>`;
-  p.querySelectorAll('.card').forEach(b=>b.onclick=()=>{cur=b.dataset.id;render()});
-  const g=$('#upgo');if(g)g.onclick=async e=>{e.target.innerHTML='<span class="spin"></span>';try{await api('update/apply',{});toast('Neustart…')}catch(x){toast(x.message,1);e.target.textContent='Nochmal'}}}
+  `<div class="vbar">`+S.versions.map(v=>`<button class="vb c2 ${v.id==cur?'sel':''}" data-id="${v.id}"><i class="d2 ${v.installed?'on':''}"></i><span class="num">${v.label}</span><span class="note">${v.mode=='pvp'?'PvP':'Survival'}</span></button>`).join('')+`</div>`+hero()+`<div id="homex"></div>`;
+  p.querySelectorAll('.vb').forEach(b=>b.onclick=()=>{cur=b.dataset.id;render()});
+  const g=$('#upgo');if(g)g.onclick=async e=>{e.target.innerHTML='<span class="spin"></span>';try{await api('update/apply',{});toast('Neustart…')}catch(x){toast(x.message,1);e.target.textContent='Nochmal'}};
+  const v0=cur;homeExtra(v0)}
+async function homeExtra(v0){let d;try{d=await api('home?v='+v0)}catch(e){return}if(cur!=v0||tab!='home')return;const x=$('#homex');if(!x)return;let s='';
+  if(d.worlds.length){s+=`<div class="sec"><h3>Weiterspielen</h3><span class="note">${d.worlds.length} Welten · nur gelesen</span></div><div class="wl">`+d.worlds.slice(0,6).map(w=>`<div class="wc c2">${w.icon?`<img src="/api/world/icon?v=${v0}&f=${encodeURIComponent(w.folder)}">`:`<span class="wi"></span>`}<span class="grow"><div class="n">${esc(w.name)}${w.hardcore?'<span class="tag hc">Hardcore</span>':`<span class="tag">${{survival:'Survival',creative:'Kreativ',adventure:'Abenteuer',spectator:'Zuschauer'}[w.mode]}</span>`}</div><div class="note">Zuletzt gespielt ${w.lastPlayed?wago(w.lastPlayed):'unbekannt'}</div>${w.hasStats?`<div class="note num">${dur(w.playSec)} · ${w.deaths} Tode · ${w.kills} Mobs</div>`:''}</span></div>`).join('')+`</div>`;
+   const st=d.worlds.filter(w=>w.hasStats);if(st.length){const sum=k=>st.reduce((a,w)=>a+w[k],0);s+=`<div class="sec"><h3>Statistik</h3><span class="note">aus ${st.length} Welten</span></div><div class="stats"><div class="stat c2"><span class="note">Spielzeit</span><b>${dur(sum('playSec'))}</b></div><div class="stat c2"><span class="note">Tode</span><b>${sum('deaths')}</b></div><div class="stat c2"><span class="note">Getötete Mobs</span><b>${sum('kills')}</b></div></div>`}}
+  if(d.shots.length)s+=`<div class="sec"><h3>Screenshots</h3><span class="note">Klick = als Hintergrund</span></div><div class="shots">`+d.shots.map(t=>`<img loading="lazy" data-s="${esc(t.file)}" src="/api/shot?v=${v0}&f=${encodeURIComponent(t.file)}" title="${esc(t.file)}">`).join('')+`</div>`;
+  if(!s)s=`<div class="empty">Noch keine Welten oder Screenshots in dieser Version. Spiel eine Runde, dann erscheinen sie hier.</div>`;
+  x.innerHTML=s+`<div id="updx"></div>`;
+  x.querySelectorAll('[data-s]').forEach(i=>i.onclick=()=>{localStorage.bgMode='s:'+v0+'/'+i.dataset.s;showBg(localStorage.bgMode);toast('Hintergrund gesetzt. Zurück auf „Automatisch“ geht in den Einstellungen.')});
+  const vi=S.versions.find(q=>q.id==v0);if(vi&&vi.mods>0){try{const u=await api('mods/updates?v='+v0);if(cur!=v0||tab!='home')return;const y=$('#updx');if(y&&u.updates.length){y.innerHTML=`<div class="updb c2"><span><b class="num">${u.updates.length}</b> Mods haben ein Update: ${esc(u.updates.slice(0,4).map(m=>m.title).join(', '))}${u.updates.length>4?' …':''}<div class="note">Die alten Dateien werden vorher gesichert.</div></span><button class="btn pri c2" id="updall">Alle aktualisieren</button></div>`;$('#updall').onclick=async e=>{e.target.innerHTML='<span class="spin"></span>';try{const r=await api('mods/updateall?v='+v0,{});toast(r.updated+' Mods aktualisiert, Sicherung: '+r.backup);homeExtra(v0)}catch(z){toast(z.message,1);e.target.textContent='Nochmal'}}}}catch(e){}}}
 async function modsPane(){
   const p=$('#pane');p.innerHTML='<div class="empty">Lade…</div>';const list=await api('mods?v='+cur);const v=S.versions.find(x=>x.id==cur);
   p.innerHTML=`<h2>Meine Mods · ${nm(v.label)}</h2><div class="sub">${list.filter(m=>m.enabled).length} von ${list.length} aktiv</div><div class="bar"><button class="btn pri c2" id="rec">★ Empfohlene installieren</button><button class="btn c2" id="fold">Ordner öffnen</button><button class="btn c2" id="cf">Von CurseForge übernehmen</button></div>`+
