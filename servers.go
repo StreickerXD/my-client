@@ -232,6 +232,6 @@ func registerServers(mux *http.ServeMux) {
 	_ = os.Stat
 }
 
-const clientNews = "Echte Menü-Panoramen als Hintergrund, Übersicht mit Welten, Statistik, Screenshots und Mod-Updates."
+const clientNews = "Neu seit 0.2.5: echte Menü-Panoramen als Hintergrund (wechseln pro Start, eigene Bilder möglich), Übersicht mit Welten, Statistik, Screenshots, Mod-Updates, Serverliste und Neuigkeiten. Dazu das Mod-Menü mit Minecraft-Schrift (Mod 0.3.1)."
 
 func bufioReader(c net.Conn) *bufio.Reader { return bufio.NewReader(c) }
