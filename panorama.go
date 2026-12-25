@@ -128,7 +128,11 @@ func panoList() map[string]any {
 	}
 	panoMu.Unlock()
 	imgs := []string{}
-	ents, _ := os.ReadDir(filepath.Join(dataDir, "backgrounds"))
+	var ents []os.DirEntry
+	for _, d := range bgDirs() {
+		e, _ := os.ReadDir(d)
+		ents = append(ents, e...)
+	}
 	for _, e := range ents {
 		ext := filepath.Ext(e.Name())
 		if !e.IsDir() && (ext == ".jpg" || ext == ".jpeg" || ext == ".png") {
@@ -159,7 +163,7 @@ func registerPanorama(mux *http.ServeMux) {
 		http.ServeFile(w, r, filepath.Join(dataDir, "cache", "panorama", rel))
 	})
 	mux.HandleFunc("/api/backgrounds/openfolder", handle(func(r *http.Request) (any, error) {
-		d := filepath.Join(dataDir, "backgrounds")
+		d := bgDirs()[len(bgDirs())-1]
 		os.MkdirAll(d, 0o755)
 		openFolder(d)
 		return d, nil
@@ -215,4 +219,13 @@ func fetchPanoramaFromJar(mc, jarURL string) error {
 		return fmt.Errorf("Panorama in %s nicht gefunden", mc)
 	}
 	return nil
+}
+
+// Eigene Bilder: %APPDATA%\HC-Client\backgrounds und "hintergruende" neben der exe.
+func bgDirs() []string {
+	d := []string{filepath.Join(dataDir, "backgrounds")}
+	if exe, err := os.Executable(); err == nil {
+		d = append(d, filepath.Join(filepath.Dir(exe), "hintergruende"))
+	}
+	return d
 }

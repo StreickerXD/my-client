@@ -152,7 +152,13 @@ func main() {
 	mux.HandleFunc("/bg/", func(w http.ResponseWriter, r *http.Request) {
 		name := filepath.Base(r.URL.Path)
 		w.Header().Set("Cache-Control", "max-age=3600")
-		http.ServeFile(w, r, filepath.Join(dataDir, "backgrounds", name))
+		for _, d := range bgDirs() {
+			if _, err := os.Stat(filepath.Join(d, name)); err == nil {
+				http.ServeFile(w, r, filepath.Join(d, name))
+				return
+			}
+		}
+		http.NotFound(w, r)
 	})
 	mux.HandleFunc("/font.ttf", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "font/ttf")
