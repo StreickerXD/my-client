@@ -232,6 +232,6 @@ func registerServers(mux *http.ServeMux) {
 	_ = os.Stat
 }
 
-const clientNews = "Neu seit 0.2.5: echte Menü-Panoramen als Hintergrund (wechseln pro Start, eigene Bilder möglich), Übersicht mit Welten, Statistik, Screenshots, Mod-Updates, Serverliste und Neuigkeiten. Dazu das Mod-Menü mit Minecraft-Schrift (Mod 0.3.1)."
+const clientNews = "0.2.9: Suchfeld in „Mods finden“ nimmt wieder Eingaben an, verständlichere Update-Fehler, Zoomify wird durch den eigenen Zoom ersetzt, Spielmenü auch für 26.4.1. Davor: eigenes App-Fenster mit Setup, Ressourcenpakete und Shader von Modrinth, Panoramen-Hintergründe, neue Übersicht mit Welten, Statistik, Screenshots und Serverliste."
 
 func bufioReader(c net.Conn) *bufio.Reader { return bufio.NewReader(c) }
