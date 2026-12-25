@@ -1,0 +1,27 @@
+name: Update-Test
+on:
+  push:
+    branches: ['update-test']
+  workflow_dispatch:
+jobs:
+  real-update:
+    runs-on: windows-latest
+    steps:
+      - name: Echte 0.2.7 starten, Update per Knopf auf das neueste Release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $dir = "$env:RUNNER_TEMP\Mein Ordner\MY Client"
+          New-Item -ItemType Directory $dir -Force | Out-Null
+          Invoke-WebRequest "https://github.com/StreickerXD/my-client/releases/download/v0.2.7/MY-Client.exe" -OutFile "$dir\MY-Client.exe"
+          $app = Start-Process "$dir\MY-Client.exe" -PassThru
+          Start-Sleep -Seconds 15
+          Write-Host "Version vorher: $((Invoke-RestMethod http://127.0.0.1:47831/api/version).Version)"
+          $chk = Invoke-RestMethod http://127.0.0.1:47831/api/update/check
+          Write-Host "Check: $($chk | ConvertTo-Json -Compress)"
+          try { $r = Invoke-RestMethod -Method Post http://127.0.0.1:47831/api/update/apply -Body '{}' ; Write-Host "Apply: $r" } catch { Write-Host "APPLY FEHLER: $($_.ErrorDetails.Message) / $($_.Exception.Message)" }
+          Start-Sleep -Seconds 25
+          try { Write-Host "Version nachher: $((Invoke-RestMethod http://127.0.0.1:47831/api/version).Version)" } catch { Write-Host "Nachher nicht erreichbar: $($_.Exception.Message)" }
+          Get-ChildItem $dir | Format-Table Name, Length | Out-String | Write-Host
+          Get-Process | Where-Object { $_.Name -like 'MY-Client*' } | Format-Table Id, Name, Path | Out-String | Write-Host
+          $log = "$env:APPDATA\HC-Client\client.log"; if (Test-Path $log) { Get-Content $log -Tail 20 | Write-Host }
