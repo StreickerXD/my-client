@@ -82,6 +82,8 @@ func body[T any](r *http.Request) T {
 	return t
 }
 
+var nativeMode bool
+
 func openWindow(url string) {
 	if runtime.GOOS != "windows" {
 		fmt.Println("UI:", url)
@@ -115,6 +117,13 @@ func main() {
 			r.Body.Close()
 		}
 		if v.Version == appVersion {
+			allowForeground()
+			if r, e := c.Post(base+"/api/focus", "text/plain", nil); e == nil {
+				r.Body.Close()
+				if r.StatusCode == 200 {
+					return
+				}
+			}
 			openWindow(base)
 			return
 		}
@@ -174,6 +183,14 @@ func main() {
 	mux.HandleFunc("/api/version", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]string{"Version": appVersion}, 200)
 	})
+	mux.HandleFunc("/api/focus", func(w http.ResponseWriter, r *http.Request) {
+		if !nativeMode {
+			http.NotFound(w, r)
+			return
+		}
+		focusNative()
+		w.Write([]byte("ok"))
+	})
 	mux.HandleFunc("/api/quit", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("bye"))
 		go func() { time.Sleep(200 * time.Millisecond); os.Exit(0) }()
@@ -186,7 +203,7 @@ func main() {
 	go func() {
 		start := time.Now()
 		for range time.Tick(2 * time.Second) {
-			if os.Getenv("HCC_NOEXIT") != "" {
+			if os.Getenv("HCC_NOEXIT") != "" || nativeMode {
 				continue
 			}
 			pingMu.Lock()
@@ -197,10 +214,19 @@ func main() {
 			}
 		}
 	}()
-	if os.Getenv("HCC_NOEXIT") == "" {
-		openWindow(url)
-	} else {
+	if os.Getenv("HCC_NOEXIT") != "" {
 		fmt.Println("UI:", url)
+		http.Serve(ln, mux)
+		return
 	}
-	http.Serve(ln, mux)
+	go http.Serve(ln, mux)
+	if runtime.GOOS == "windows" {
+		nativeMode = true
+		if runNativeWindow(url) { // eigenes Fenster; Ende = App beenden
+			return
+		}
+		nativeMode = false // WebView2 fehlt: Fallback auf Edge-/Chrome-App-Fenster
+	}
+	openWindow(url)
+	select {}
 }

@@ -16,9 +16,90 @@ jobs:
         run: |
           GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -H windowsgui" -o MY-Client.exe .
           sha256sum MY-Client.exe | awk '{print $1"  MY-Client.exe"}' > MY-Client.exe.sha256
-      - name: Release
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe
+          path: |
+            MY-Client.exe
+            MY-Client.exe.sha256
+
+  installer:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: exe
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $v = "${{ github.ref_name }}".TrimStart('v')
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyVersion=$v" "/DSourceExe=$PWD\MY-Client.exe" installer\my-client.iss
+          if (-not (Test-Path out\MY-Client-Setup.exe)) { throw "Setup fehlt" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup
+          path: out/MY-Client-Setup.exe
+
+  test:
+    # Test ohne Release-Sperre: schlägt er fehl, wird trotzdem veröffentlicht, der Fehler steht im Lauf.
+    needs: installer
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: setup
+      - name: Setup still installieren, starten, Screenshot, deinstallieren
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\MYClientTest"
+          $p = Start-Process .\MY-Client-Setup.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$dir" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Setup Exitcode $($p.ExitCode)" }
+          if (-not (Test-Path "$dir\MY-Client.exe")) { throw "exe nicht installiert" }
+          $app = Start-Process "$dir\MY-Client.exe" -PassThru
+          Start-Sleep -Seconds 20
+          $app.Refresh()
+          if ($app.HasExited) { throw "App beendet sich sofort" }
+          Write-Host "Fenstertitel: '$($app.MainWindowTitle)' Handle: $($app.MainWindowHandle)"
+          $v = Invoke-RestMethod http://127.0.0.1:47831/api/version
+          Write-Host "Version: $($v.Version)"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("$PWD\screenshot.png")
+          $edge = Get-Process msedge -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -ne '' }
+          Write-Host "Edge-Fenster sichtbar: $([bool]$edge)"
+          Stop-Process -Id $app.Id -Force
+          Start-Sleep -Seconds 2
+          $u = Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES" -Wait -PassThru
+          Start-Sleep -Seconds 3
+          if (Test-Path "$dir\MY-Client.exe") { throw "Deinstallation hat die exe nicht entfernt" }
+          if ($app.MainWindowHandle -eq 0 -and $app.MainWindowTitle -eq '') { Write-Warning "Kein natives Fenster erkannt (Fallback auf Edge?)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-screenshot
+          path: screenshot.png
+          if-no-files-found: ignore
+
+  release:
+    needs: [build, installer, test]
+    if: ${{ always() && needs.build.result == 'success' && needs.installer.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: exe
+      - uses: actions/download-artifact@v4
+        with:
+          name: setup
+      - uses: softprops/action-gh-release@v2
         with:
           files: |
             MY-Client.exe
             MY-Client.exe.sha256
+            MY-Client-Setup.exe

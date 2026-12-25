@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const appVersion = "0.2.7"
+const appVersion = "0.2.8"
 const defaultUpdateRepo = "StreickerXD/my-client"
 
 func registerAPI(mux *http.ServeMux) {
