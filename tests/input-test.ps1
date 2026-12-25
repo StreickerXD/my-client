@@ -1,5 +1,5 @@
 # Echte Tastatureingaben (SendKeys/SendInput) ins native Fenster; Wert wird über das WebView2-Debugging (CDP) gelesen.
-param([string]$Exe)
+param([string]$Exe, [switch]$EdgeMode)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing, Microsoft.VisualBasic
 Add-Type @'
@@ -20,6 +20,7 @@ $env:HCC_TEST = "1"
 $app = Start-Process $Exe -PassThru
 Start-Sleep -Seconds 20
 $app.Refresh()
+if ($EdgeMode) { $e = Get-Process msedge -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1; $app = $e }
 $hwnd = $app.MainWindowHandle
 Write-Host "Fenster: '$($app.MainWindowTitle)' Handle $hwnd"
 if ($hwnd -eq 0) { throw "kein natives Fenster" }
@@ -72,6 +73,6 @@ Click-Element '[data-t=find]'; Start-Sleep -Seconds 2
 Check 'Tippen nach Tab-Wechsel' 'zurueck' 'zurueck'
 $bmp = New-Object System.Drawing.Bitmap ([System.Windows.Forms.SystemInformation]::VirtualScreen.Width), ([System.Windows.Forms.SystemInformation]::VirtualScreen.Height)
 [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size); $bmp.Save("$PWD\input-screenshot.png")
-Stop-Process -Id $app.Id -Force
+Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 if ($fail.Count) { throw "Eingabe-Fehler: $($fail -join ', ')" }
 Write-Host "EINGABE-TEST OK"

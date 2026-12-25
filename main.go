@@ -257,7 +257,7 @@ func main() {
 		return
 	}
 	go http.Serve(ln, mux)
-	if runtime.GOOS == "windows" {
+	if runtime.GOOS == "windows" && os.Getenv("HCC_FORCE_EDGE") == "" {
 		nativeMode = true
 		if runNativeWindow(url) { // eigenes Fenster; Ende = App beenden
 			log.Printf("Ende: Fenster geschlossen")

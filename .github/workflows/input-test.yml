@@ -23,3 +23,19 @@ jobs:
           name: input-screenshot
           path: input-screenshot.png
           if-no-files-found: ignore
+  control:
+    # Kontrolle: derselbe Test gegen das Edge-Fenster (Fallback). Zeigt, ob SendKeys auf dem Runner überhaupt Zeichen liefert.
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: go build -ldflags "-s -w -H windowsgui" -o MY-Client.exe .
+        shell: pwsh
+      - name: Tastatur im Edge-Fenster (Kontrolle)
+        shell: pwsh
+        run: |
+          $env:HCC_FORCE_EDGE = "1"
+          ./tests/input-test.ps1 -Exe "$PWD\MY-Client.exe" -EdgeMode
