@@ -259,7 +259,12 @@ async function setBg(){try{BGS=await api('panorama/list')}catch(e){}
  if(!BGS.ready.length&&BGS.pending.length)setTimeout(setBg,4000)}
 setBg();
 const modIcons=['cube','box','star','gear'];
-async function load(){S=await api('state');document.body.dataset.theme=S.settings.theme;$('#ver').textContent='v'+S.appVersion;
+function testHook(){const post=o=>fetch('/api/_t/report',{method:'POST',body:JSON.stringify(o)}).catch(()=>{});
+  document.addEventListener('input',e=>{const t=e.target;post({['val_'+(t.id||t.name||'x')]:t.value})},true);
+  document.addEventListener('keydown',e=>post({lastKey:e.key,lastKeyAt:Date.now()}),true);
+  setInterval(()=>{const r={};for(const s of ['[data-t=find]','[data-t=set]','#q','#go','#cfp']){const e=document.querySelector(s);if(e){const b=e.getBoundingClientRect();r[s]=[b.left+b.width/2,b.top+b.height/2]}}
+   post({rects:r,dpr:devicePixelRatio,hasFocus:document.hasFocus(),active:(document.activeElement&&(document.activeElement.id||document.activeElement.tagName))||'',vis:document.visibilityState})},400)}
+async function load(){S=await api('state');if(S.test&&!window.__th){window.__th=1;testHook()}document.body.dataset.theme=S.settings.theme;$('#ver').textContent='v'+S.appVersion;
   if(!cur)cur=S.versions[1]?.id||S.versions[0].id;render();
   api('update/check').then(u=>{upd=u;if(u.available){$('#upBadge').hidden=false;if(tab=='home')render()}}).catch(()=>{})}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{tab=t.dataset.t;render()});

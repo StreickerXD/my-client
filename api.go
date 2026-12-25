@@ -45,7 +45,7 @@ func registerAPI(mux *http.ServeMux) {
 		}
 		_, err := os.Stat(filepath.Join(mcDir, "launcher_profiles.json"))
 		return map[string]any{"settings": s, "versions": vs, "appVersion": appVersion,
-			"launcherProfiles": err == nil, "os": runtime.GOOS}, nil
+			"launcherProfiles": err == nil, "os": runtime.GOOS, "test": os.Getenv("HCC_TEST") != ""}, nil
 	}))
 	mux.HandleFunc("/api/settings", handle(func(r *http.Request) (any, error) {
 		s := body[Settings](r)
