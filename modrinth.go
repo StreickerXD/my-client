@@ -1,7 +1,6 @@
 package main
 
 import (
-	"log"
 	"bytes"
 	"crypto/sha1"
 	"crypto/sha512"
@@ -9,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"os"

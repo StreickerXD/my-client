@@ -1,8 +1,10 @@
 package main
 
 import (
+	"archive/zip"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
@@ -336,10 +338,14 @@ func ensureOwnMod(p *Preset) {
 			}
 		}
 	}
-	// Zoomify auf C kollidiert mit dem Zoom der eigenen Mod: deaktivieren statt löschen.
-	for fn, m := range loadMeta(p.ID) {
-		if m.Slug == "zoomify" {
-			os.Rename(filepath.Join(d, fn), filepath.Join(d, fn+".disabled"))
+	// Zoomify auf C kollidiert mit dem Zoom der eigenen Mod: nach Mod-ID (fabric.mod.json) suchen, egal wie die Datei heißt,
+	// und deaktivieren statt löschen.
+	if ents, err := os.ReadDir(d); err == nil {
+		for _, e := range ents {
+			if !e.IsDir() && strings.HasSuffix(strings.ToLower(e.Name()), ".jar") && jarModID(filepath.Join(d, e.Name())) == "zoomify" {
+				log.Printf("Zoomify deaktiviert: %s", e.Name())
+				os.Rename(filepath.Join(d, e.Name()), filepath.Join(d, e.Name()+".disabled"))
+			}
 		}
 	}
 	f := filepath.Join(d, "hcclient.jar")
@@ -364,4 +370,29 @@ func apiBase() string {
 		return strings.TrimRight(b, "/")
 	}
 	return "https://api.github.com"
+}
+
+func jarModID(path string) string {
+	zr, err := zip.OpenReader(path)
+	if err != nil {
+		return ""
+	}
+	defer zr.Close()
+	for _, f := range zr.File {
+		if f.Name == "fabric.mod.json" {
+			rc, err := f.Open()
+			if err != nil {
+				return ""
+			}
+			defer rc.Close()
+			var j struct {
+				ID string `json:"id"`
+			}
+			if json.NewDecoder(io.LimitReader(rc, 1<<20)).Decode(&j) != nil {
+				return ""
+			}
+			return j.ID
+		}
+	}
+	return ""
 }

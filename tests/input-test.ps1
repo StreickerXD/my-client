@@ -24,7 +24,11 @@ $hwnd = $app.MainWindowHandle
 Write-Host "Fenster: '$($app.MainWindowTitle)' Handle $hwnd"
 if ($hwnd -eq 0) { throw "kein natives Fenster" }
 
-$tabs = Invoke-RestMethod http://127.0.0.1:9222/json
+$tabs = $null
+for ($i = 0; $i -lt 20 -and -not $tabs; $i++) {
+  try { $tabs = Invoke-RestMethod http://127.0.0.1:9222/json } catch { Write-Host "CDP noch nicht erreichbar: $($_.Exception.Message)"; Start-Sleep -Seconds 2 }
+}
+if (-not $tabs) { throw "WebView2-Debugport nicht erreichbar" }
 $ws = New-Object System.Net.WebSockets.ClientWebSocket
 $ws.ConnectAsync([Uri]($tabs | Where-Object { $_.type -eq 'page' } | Select-Object -First 1).webSocketDebuggerUrl, [Threading.CancellationToken]::None).Wait()
 $script:id = 0
